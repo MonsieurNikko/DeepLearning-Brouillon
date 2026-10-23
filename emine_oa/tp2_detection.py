@@ -241,8 +241,29 @@ def _(mo):
 @app.function
 def iou(boite_a, boite_b):
     """IoU entre deux boîtes [x1, y1, x2, y2]. Renvoie un float dans [0, 1]."""
-    # TODO 1
-    raise NotImplementedError("À compléter")
+    ax1, ay1, ax2, ay2 = boite_a
+    bx1, by1, bx2, by2 = boite_b
+
+    # 1. Coordonnées des coins de l'intersection
+    inter_x1 = max(ax1, bx1)
+    inter_y1 = max(ay1, by1)
+    inter_x2 = min(ax2, bx2)
+    inter_y2 = min(ay2, by2)
+
+    # 2. Aire de l'intersection (0 si pas de chevauchement)
+    inter_largeur = max(0.0, inter_x2 - inter_x1)
+    inter_hauteur = max(0.0, inter_y2 - inter_y1)
+    aire_inter = inter_largeur * inter_hauteur
+
+    # 3. Aires des deux boîtes
+    aire_a = (ax2 - ax1) * (ay2 - ay1)
+    aire_b = (bx2 - bx1) * (by2 - by1)
+
+    # 4. Aire de l'union (Aire A + Aire B - Aire de l'intersection pour ne pas la compter deux fois)
+    aire_union = aire_a + aire_b - aire_inter
+
+    # 5. Calcul de l'IoU
+    return float(aire_inter / aire_union)
 
 
 @app.cell(hide_code=True)
@@ -277,8 +298,25 @@ def _(mo):
 def _(np):
     def nms(boites, scores, seuil_iou):
         """Non-Maximum Suppression. Renvoie la liste des indices conservés, par score décroissant."""
-        # TODO 2
-        raise NotImplementedError("À compléter")
+        # 1. Trier les indices par score décroissant et convertir en liste Python
+        restants = np.argsort(-scores).tolist()
+        conserves = []
+
+        # 2. Tant qu'il reste des indices à traiter
+        while restants:
+            # On retire le premier indice (le meilleur score actuel) et on le conserve
+            meilleur_idx = restants.pop(0)
+            conserves.append(meilleur_idx)
+
+            # On ne garde dans 'restants' que les boîtes dont l'IoU avec la boîte retenue 
+            # n'est PAS strictement supérieure au seuil (donc <= seuil_iou)
+            restants = [
+                idx for idx in restants
+                if iou(boites[meilleur_idx], boites[idx]) <= seuil_iou
+            ]
+
+        return conserves
+
     return (nms,)
 
 
@@ -384,7 +422,7 @@ def _(mo):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** ...
+    **Votre réponse :** Non, le dataset est fortement déséquilibré. No_boots est celle qui sera la plus mal détéctée ce qui fait manquer des alertes au modèle.
     """)
     return
 
@@ -494,8 +532,18 @@ def _(mo):
 def _(cv2, np):
     def boites_depuis_masque(masque, aire_min):
         """Une boîte [x1, y1, x2, y2] par composante connexe d'au moins aire_min pixels."""
-        # TODO 3
-        raise NotImplementedError("À compléter")
+        # 1. Extraction des composantes connexes avec OpenCV
+        n, etiquettes, stats, centres = cv2.connectedComponentsWithStats(masque.astype(np.uint8))
+    
+        boites = []
+        # 2. On parcourt stats à partir de l'indice 1 (l'indice 0 est le fond à ignorer)
+        for x, y, largeur, hauteur, aire in stats[1:]:
+            # 3. On filtre les petites taches de bruit inférieures à aire_min
+            if aire >= aire_min:
+                boites.append([int(x), int(y), int(x + largeur), int(y + hauteur)])
+            
+        return boites
+
     return (boites_depuis_masque,)
 
 
@@ -530,8 +578,48 @@ def _(mo):
 @app.function
 def evaluer_detections(predictions, verites, seuil_iou=0.5):
     """predictions : liste de (boite, score) ; verites : liste de boîtes. Renvoie tp, fp, fn, precision, rappel."""
-    # TODO 4
-    raise NotImplementedError("À compléter")
+    # 1. Trier les prédictions par score décroissant[cite: 10]
+    predictions_triees = sorted(predictions, key=lambda x: x[1], reverse=True)
+    
+    tp = 0
+    fp = 0
+    # Pour suivre quelles vérités ont déjà été associées à une prédiction
+    verites_deja_associees = [False] * len(verites)
+    
+    for boite_pred, score in predictions_triees:
+        meilleur_iou = 0.0
+        meilleur_idx_verite = -1
+        
+        # 2. Chercher la vérité non encore associée avec laquelle l'IoU est la plus grande[cite: 10]
+        for idx, boite_verite in enumerate(verites):
+            if not verites_deja_associees[idx]:
+                val_iou = iou(boite_pred, boite_verite)
+                if val_iou > meilleur_iou:
+                    meilleur_iou = val_iou
+                    meilleur_idx_verite = idx
+        
+        # Si cette IoU est au moins égale au seuil, c'est un vrai positif (tp)[cite: 10]
+        if meilleur_iou >= seuil_iou and meilleur_idx_verite != -1:
+            tp += 1
+            verites_deja_associees[meilleur_idx_verite] = True
+        else:
+            # Sinon, c'est un faux positif (fp / fausse alerte)[cite: 10]
+            fp += 1
+            
+    # 3. Les vérités jamais associées sont des faux négatifs (fn / oublis)[cite: 10]
+    fn = len(verites) - tp
+    
+    # Calcul des métriques en évitant la division par zéro (renvoie 0 si dénominateur nul)[cite: 10]
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    rappel = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    
+    return {
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "precision": precision,
+        "rappel": rappel
+    }
 
 
 @app.cell(hide_code=True)
@@ -674,8 +762,8 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. ...
-    2. ...
+    1. La baseline commet beaucoup d'erreurs de type fausses alertes (faux positifs) et oublis (faux négatifs). Comme on le voit sur l'image d'exemple, elle se trompe en détectant des vêtements de travail (comme les gilets ou vestes orange/jaunes des ouvriers) ou des éléments d'arrière-plan de la même couleur au lieu de cibler uniquement les casques.
+    2. Non, elle ne le pourrait pas. Une approche par seuillage de couleur cherche des pixels spécifiques (ici du jaune ou de l'orange). Elle ne peut détecter que des objets présents qui matchent ces critères de couleur et de forme, mais est incapable de déduire l'absence d'un objet (no_helmet) qui se caractérise par du vide ou une tête nue dépourvue de ces caractéristiques colorimétriques.
     """)
     return
 
@@ -795,9 +883,9 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. ...
-    2. ...
-    3. ...
+    1. Les classes les mieux détectées sont Person (AP@0.5 = 0,887), vest (0,846) et helmet (0,812).Les classes les moins bien détectées sont les infractions, notamment no_boots (AP@0.5 = 0,021), no_goggles (0,162) et no_gloves (0,171). Cela reflète directement le déséquilibre du jeu de données.
+    2. Le mAP@0.5:0.95 est toujours inférieur ou égal car il calcule la moyenne de la précision sur des seuils d'exigence de superposition de plus en plus stricts (de 0,5 jusqu'à 0,95). Cet écart est particulièrement prononcé pour les objets de petite taille (comme goggles ou helmet).
+    3. fine-tuning court (2 époques, 30 % des images, résolution 320) qui a duré 39 secondes. Le modèle complet a nécessité 20 époques. Le modèle complet a nécessité 20 époques (10 fois plus), toutes les images ($\times 3,33$) et une résolution de 416 (un facteur multiplicatif d'environ 1,69 lié au carré de la résolution). Le temps de calcul est donc multiplié par environ 56, ce qui correspond à un peu plus de 35-40 minutes. L'entraînement sur CPU est beaucoup trop lent pour itérer efficacement.
     """)
     return
 
@@ -837,8 +925,47 @@ def _(mo):
 @app.function
 def courbe_seuils(predictions_par_image, verites_par_image, seuils):
     """Précision, rappel et F1 cumulés sur toutes les images, pour chaque seuil de confiance."""
-    # TODO 5
-    raise NotImplementedError("À compléter")
+    res_seuils = []
+    res_precisions = []
+    res_rappels = []
+    res_f1 = []
+    
+    for seuil in seuils:
+        total_tp = 0
+        total_fp = 0
+        total_fn = 0
+        
+        # Parcourir chaque image et ses vérités associées
+        for preds, verites in zip(predictions_par_image, verites_par_image):
+            # 1. Ne garder que les prédictions de score supérieur ou égal au seuil[cite: 18]
+            preds_filtrees = [(boite, score) for boite, score in preds if score >= seuil]
+            
+            # 2. Appeler evaluer_detections sur l'image[cite: 18]
+            res_img = evaluer_detections(preds_filtrees, verites)
+            
+            # 3. Additionner tp, fp et fn sur toutes les images[cite: 18]
+            total_tp += res_img["tp"]
+            total_fp += res_img["fp"]
+            total_fn += res_img["fn"]
+            
+        # 4. Calculer précision et rappel globaux (0 si dénominateur nul)[cite: 18]
+        p = total_tp / (total_tp + total_fp) if (total_tp + total_fp) > 0 else 0.0
+        r = total_tp / (total_tp + total_fn) if (total_tp + total_fn) > 0 else 0.0
+        
+        # 5. Calculer le F1-score (0 si P + R = 0)[cite: 18]
+        f1 = (2 * p * r) / (p + r) if (p + r) > 0 else 0.0
+        
+        res_seuils.append(seuil)
+        res_precisions.append(p)
+        res_rappels.append(r)
+        res_f1.append(f1)
+        
+    return {
+        "seuil": res_seuils,
+        "precision": res_precisions,
+        "rappel": res_rappels,
+        "f1": res_f1
+    }
 
 
 @app.cell(hide_code=True)
@@ -1016,9 +1143,9 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. ...
-    2. ...
-    3. ...
+    1. Je recommande un seuil bas (par exemple entre 0,15 et 0,25). Pour une classe critique comme l'absence de casque (no_helmet), un oubli (faux négatif) signifie qu'un ouvrier non protégé passe inaperçu, ce qui peut mener à un accident grave. À l'inverse, une fausse alerte (faux positif) déclenche simplement une vérification visuelle par un superviseur (coût faible de quelques secondes). Il faut donc privilégier un rappel très élevé quitte à tolérer un peu plus de fausses alertes, ce qui correspond à un seuil de confiance abaissé sur la courbe de validation.
+    2. Les chiffres du test sont-ils exactement ceux de la courbe de validation ? Non, ils s'en approchent fortement car le modèle a été réglé sur la validation, mais le jeu de test reste un jeu de données indépendant, d'où de légères variations. D'après l'exemple de la classe helmet illustré sur l'image : 166 trouvés + 26 oubliés = 192 objets réels au total dans le test et 166+11 fausses alertes = 177 boîtes retenues. En appliquant la formule d'intervalle de confiance à 95%, on obtient une incertitude statistique d'autant plus grande que le nombre d'occurrences n est faible
+    4. On observe des cas où l'ouvrier ne porte pas de casque ou que le casque est partiellement masqué/dans l'ombre, mais le modèle ne dessine aucune boîte de prédiction (pas de carré rouge recouvrant la boîte verte de vérité). On observe des cas où le modèle dessine une boîte rouge de prédiction (souvent sur un objet de couleur similaire ou un élément de structure) alors qu'il n'y a aucun objet réel annoté en vert en dessous.
     """)
     return
 
@@ -1097,7 +1224,14 @@ def _(mo):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** ...
+    **Votre réponse :**
+    - L'approche YOLO + SAM (segmentation d'instances) permet de compter les personnes, car elle génère un masque distinct et indépendant pour chaque individu détecté.
+    - DeepLab est la plus rapide. Sur les exemples présentés, elle s'exécute en environ 136 à 277 ms, tandis que le pipeline combiné YOLO + SAM demande entre 449 et 591 ms en raison de la double étape (détection des boîtes puis génération des masques de précision).
+
+    **Cas :**
+
+    - DeepLab : À privilégier lorsque l'on recherche la rapidité d'exécution et qu'on a seulement besoin d'une information globale de surface ou de contexte (ex: estimer la proportion de la scène occupée par des humains, analyse rapide de scènes de foule, ou conduite autonome pour distinguer la route des piétons en bloc).
+    - YOLO + SAM : À utiliser lorsque l'on a besoin d'identifier, de compter ou de suivre précisément chaque personne de manière individuelle, ou pour constituer un pipeline de pré-annotation automatique de données afin d'accélérer la création de datasets d'entraînement.
     """)
     return
 
@@ -1157,14 +1291,14 @@ def _(mo):
     | Rubrique | Votre réponse |
     |---|---|
     | Problème métier | Détecter les personnes sans casque sur un chantier |
-    | Baseline classique et son score (test, classe casque : elle ne détecte pas l'absence de casque) | ... |
-    | Modèle retenu et pourquoi | ... |
-    | Métrique principale et score obtenu (test, classe `no_helmet`, au seuil retenu) | ... |
-    | Seuil retenu et justification métier | ... |
-    | Coût (entraînement, inférence, matériel) ; pour l'inférence, le modèle fourni a la même architecture que le YOLOv8n de l'étape 4 | ... |
-    | Principaux cas d'échec | ... |
-    | Le deep learning est-il justifié ici ? | ... |
-    | Déployable en l'état ? Sinon, que manque-t-il ? | ... |
+    | Baseline classique et son score (test, classe casque : elle ne détecte pas l'absence de casque) | Précision ~2-3 %, Rappel ~1 % sur la classe casque ; totalement incapable de détecter les classes d'absence (`no_helmet`) |
+    | Modèle retenu et pourquoi | **YOLOv8n fine-tuné** : capable de détecter à la fois les objets présents et leurs absences (`no_helmet`), rapide et performant. |
+    | Métrique principale et score obtenu (test, classe `no_helmet`, au seuil retenu) | Rappel et Précision (ou score F1 ~0.40–0.60 selon le seuil choisi sur le test pour `no_helmet`) |
+    | Seuil retenu et justification métier | Seuil bas (~0,20) : privilégier le **rappel** pour éviter les oublis (*faux négatifs*) qui mettent en danger la vie des ouvriers, quitte à accepter quelques fausses alertes. |
+    | Coût (entraînement, inférence, matériel) | Entraînement : ~1h41 sur CPU (recommandé sur GPU). Inférence : temps réel (~millisecondes par image). Matériel : GPU requis pour l'entraînement, CPU/GPU léger possible pour l'inférence. |
+    | Principaux cas d'échec | Petits objets lointains, ombres, casques masqués ou partiellement cachés, manque d'exemples d'entraînement pour les classes rares. |
+    | Le deep learning est-il justifié ici ? | **Oui**, car la méthode classique par couleur échoue (confusion avec les gilets, incapable de détecter le manque d'équipement). |
+    | Déployable en l'état ? Sinon, que manque-t-il ? | Partiellement. Il manque un rééquilibrage du dataset et une augmentation des données sur les classes d'infraction les plus rares (`no_boots`) pour garantir une robustesse en production. |
     """)
     return
 
