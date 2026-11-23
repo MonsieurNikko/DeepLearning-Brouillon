@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.0"
+__generated_with = "0.25.1"
 app = marimo.App(
     width="medium",
     app_title="TD 5a - Graphes et recommandation",
@@ -225,8 +225,9 @@ def _(cora, mo, torch, tp):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** laquelle des deux informations est la plus utile ici, le contenu ou les liens ?
-    Reliez-le au pourcentage de citations entre articles du même thème affiché plus haut.
+    **Question** : laquelle des deux informations est la plus utile ici, le contenu ou les liens ?
+
+    **Réponse :** Les liens sont les plus pertinents dans ce cas étant donné que 81% des citations relient deux articles du même thème.
 
     ...
     """)
@@ -258,11 +259,15 @@ def _(mo):
 
 
 @app.cell
-def _(torch):
+def _(D_, np):
     def normaliser_adjacence(A):
         """A : (N, N) à valeurs 0/1. Renvoie D^(-1/2) (A + I) D^(-1/2), sans modifier A."""
         # TODO 1
-        raise NotImplementedError("À compléter")
+        N = A.size()[0]
+        A_ = A + np.identity(N)
+        D = np.sum(A, axis=0) 
+        return D_@A_@D_
+
     return (normaliser_adjacence,)
 
 
@@ -295,6 +300,7 @@ def _(nn):
             """Chaque nœud transforme ses caractéristiques, puis agrège celles de ses voisins."""
             # TODO 2
             raise NotImplementedError("À compléter")
+
     return (CoucheGCN,)
 
 
@@ -512,17 +518,15 @@ def _(mo):
     return
 
 
-@app.cell
-def _(np):
-    def recommander(embeddings, noeud, k, deja_lies):
-        """Indices des k nœuds les plus similaires à `noeud`, hors lui-même et hors `deja_lies`."""
-        # TODO 3
-        raise NotImplementedError("À compléter")
-    return (recommander,)
+@app.function
+def recommander(embeddings, noeud, k, deja_lies):
+    """Indices des k nœuds les plus similaires à `noeud`, hors lui-même et hors `deja_lies`."""
+    # TODO 3
+    raise NotImplementedError("À compléter")
 
 
 @app.cell(hide_code=True)
-def _(mo, recommander, tests, tp):
+def _(mo, tests, tp):
     ok_todo3, _affichage = tp.verifier(tests.tests_recommandation(recommander), mo)
     _affichage
     return (ok_todo3,)
@@ -546,7 +550,6 @@ def _(
     ok_todo1,
     ok_todo2,
     ok_todo3,
-    recommander,
     torch,
     tp,
 ):
