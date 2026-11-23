@@ -259,14 +259,16 @@ def _(mo):
 
 
 @app.cell
-def _(D_, np):
+def _(torch):
     def normaliser_adjacence(A):
         """A : (N, N) à valeurs 0/1. Renvoie D^(-1/2) (A + I) D^(-1/2), sans modifier A."""
         # TODO 1
-        N = A.size()[0]
-        A_ = A + np.identity(N)
-        D = np.sum(A, axis=0) 
-        return D_@A_@D_
+        N = A.shape[0]
+        A_ = A + torch.eye(N, device=A.device, dtype=A.dtype)
+        D = A_.sum(dim=1)
+        D_inv_sqrt = torch.diag(D.pow(-0.5))
+
+        return D_inv_sqrt @ A_ @ D_inv_sqrt
 
     return (normaliser_adjacence,)
 
@@ -298,8 +300,8 @@ def _(nn):
 
         def forward(self, x, A_norm):  # x : (N, entree), A_norm : (N, N)
             """Chaque nœud transforme ses caractéristiques, puis agrège celles de ses voisins."""
-            # TODO 2
-            raise NotImplementedError("À compléter")
+            N, entree = x.shape
+            return A_norm @ self.lineaire(x) 
 
     return (CoucheGCN,)
 
@@ -480,9 +482,9 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. ...
-    2. ...
-    3. ...
+    1. Le GCN combine les informations du contenu des articles et de leurs connexions dans le graphe. Il atteint une accuracy de 0,817, contre 0,592 pour la régression logistique et 0,729 pour la propagation d'étiquettes.
+    2. Dans ce jeu, l'attention dégrade légérement l'accuracy par rapport au GAN. Dans des graphes type détection de fraudes, GAT pourrait avoir des meilleurs résultats que GAN car certaines informations sont plus significatives que d'autres.
+    3. Dans le réseau le moins profond, chaque sommet connait que ses voisins, pas assez d'infos. Tandis que dans le réseau le plus profond, chaque sommet connait quasiment tout le graphe, trop d'infos ce qui provoque un sur-lissage => les représentations finissent par se ressembler donc la classification devient plus difficile. Néanmoins, il faudrait faire plusieurs essai et moyenner pour chaque nb de couche afin de conclure.
     """)
     return
 
