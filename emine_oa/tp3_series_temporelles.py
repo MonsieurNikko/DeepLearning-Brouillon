@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.0"
+__generated_with = "0.25.1"
 app = marimo.App(
     width="medium",
     app_title="TD 3 - Séries temporelles",
@@ -237,8 +237,8 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. ...
-    2. ...
+    1. Les températures oscilles à l'échelle des mois dû aux saisons (été chauds et hiver froids) et à l'échelle des journées en moyenne (les matins sont plus froids que les après midi). Globalement, on observe une tendance à la baisse sur les deux années indépendamment des oscillations saisonnières.
+    2. Le niveau de température est plus bas qu'en fin de période. Un modèle entraîné sur le début et testé sur la fin risque donc de surestimer les températures en fin de période et de moins bien généraliser.
     """)
     return
 
@@ -259,15 +259,31 @@ def _(mo):
     return
 
 
-@app.function
-def decouper_et_normaliser(valeurs, n_train, n_val, n_test):
-    """Découpage chronologique puis normalisation avec les statistiques de l'entraînement."""
-    # TODO 1
-    raise NotImplementedError("À compléter")
+@app.cell
+def _(np):
+    def decouper_et_normaliser(valeurs, n_train, n_val, n_test):
+        """Découpage chronologique puis normalisation avec les statistiques de l'entraînement."""
+        #Découpage
+        train = valeurs[:n_train]
+        val = valeurs[n_train:n_train+n_val]
+        test = valeurs[n_train+n_val:n_train+n_val+n_test]
+
+        #Stat sur le train
+        moyenne = np.mean(train, axis=0)
+        ecart_type = np.std(train, axis=0)
+
+        #Normalisation
+        train = (train-moyenne)/ecart_type
+        val = (val-moyenne)/ecart_type
+        test = (test-moyenne)/ecart_type
+    
+        return train, val, test, moyenne, ecart_type
+
+    return (decouper_et_normaliser,)
 
 
 @app.cell(hide_code=True)
-def _(mo, tests, tp):
+def _(decouper_et_normaliser, mo, tests, tp):
     ok_todo1, _affichage = tp.verifier(tests.tests_decoupage(decouper_et_normaliser), mo)
     _affichage
     return (ok_todo1,)
@@ -294,8 +310,16 @@ def _(mo):
 def _(np):
     def creer_fenetres(serie, taille_entree, horizon):
         """Série 1D -> X (N, taille_entree), Y (N, horizon)."""
-        # TODO 2
-        raise NotImplementedError("À compléter")
+        T = serie.shape[0]
+        N = T - taille_entree - horizon + 1
+        X = np.zeros((N, taille_entree))
+        Y = np.zeros((N, horizon))
+
+        for k in range(N):
+            X[k] = serie[k:k+taille_entree]
+            Y[k] = serie[k+taille_entree:k+taille_entree+horizon]
+        return X, Y
+
     return (creer_fenetres,)
 
 
@@ -307,7 +331,16 @@ def _(creer_fenetres, mo, tests, tp):
 
 
 @app.cell
-def _(creer_fenetres, ett, mo, np, ok_todo1, ok_todo2, tp):
+def _(
+    creer_fenetres,
+    decouper_et_normaliser,
+    ett,
+    mo,
+    np,
+    ok_todo1,
+    ok_todo2,
+    tp,
+):
     tp.bloquer_si(not (ok_todo1 and ok_todo2), mo, "Terminez les TODO 1 et 2 pour préparer les données.")
     ENTREE, HORIZON = 96, 24  # 4 jours de passé pour prévoir les 24 prochaines heures
     _valeurs = ett.drop(columns="date").to_numpy(dtype=np.float32)
@@ -352,18 +385,20 @@ def _(mo):
     return
 
 
-@app.cell
-def _(np):
+app._unparsable_cell(
+    """
     def prevision_naive(X, horizon):
-        """Répète la dernière valeur observée."""
-        # TODO 3a
-        raise NotImplementedError("À compléter")
+        \"\"\"Répète la dernière valeur observée.\"\"\"
+        P = 
+        raise NotImplementedError(\"À compléter\")
 
     def prevision_saisonniere(X, horizon, periode=24):
-        """Recopie ce qui s'est passé une période plus tôt (horizon <= periode)."""
+        \"\"\"Recopie ce qui s'est passé une période plus tôt (horizon <= periode).\"\"\"
         # TODO 3b
-        raise NotImplementedError("À compléter")
-    return prevision_naive, prevision_saisonniere
+        raise NotImplementedError(\"À compléter\")
+    """,
+    name="_"
+)
 
 
 @app.cell(hide_code=True)
@@ -488,7 +523,7 @@ def _(mo):
 
 
 @app.cell
-def _(nn, torch):
+def _(nn):
     class ConvCausale(nn.Module):
         def __init__(self, canaux_entree, canaux_sortie, noyau, dilatation):
             super().__init__()
@@ -499,6 +534,7 @@ def _(nn, torch):
             """Convolution qui conserve la longueur et ne regarde jamais le futur."""
             # TODO 4
             raise NotImplementedError("À compléter")
+
     return (ConvCausale,)
 
 
@@ -621,6 +657,7 @@ def _(nn):
             """Le modèle interne prédit des écarts par rapport à la dernière valeur observée."""
             # TODO 6
             raise NotImplementedError("À compléter")
+
     return (PrevisionNormalisee,)
 
 
@@ -898,17 +935,15 @@ def _(mo):
     return
 
 
-@app.cell
-def _(torch):
-    def erreur_reconstruction(modele, X):
-        """Une erreur quadratique moyenne par fenêtre : tableau numpy de forme (N,)."""
-        # TODO 7
-        raise NotImplementedError("À compléter")
-    return (erreur_reconstruction,)
+@app.function
+def erreur_reconstruction(modele, X):
+    """Une erreur quadratique moyenne par fenêtre : tableau numpy de forme (N,)."""
+    # TODO 7
+    raise NotImplementedError("À compléter")
 
 
 @app.cell(hide_code=True)
-def _(erreur_reconstruction, mo, tests, tp):
+def _(mo, tests, tp):
     ok_todo7, _affichage = tp.verifier(tests.tests_erreur(erreur_reconstruction), mo)
     _affichage
     return (ok_todo7,)
@@ -930,17 +965,15 @@ def _(mo):
     return
 
 
-@app.cell
-def _(np):
-    def precision_rappel(scores, etiquettes, seuil):
-        """Renvoie (precision, rappel) pour les alertes scores > seuil."""
-        # TODO 8
-        raise NotImplementedError("À compléter")
-    return (precision_rappel,)
+@app.function
+def precision_rappel(scores, etiquettes, seuil):
+    """Renvoie (precision, rappel) pour les alertes scores > seuil."""
+    # TODO 8
+    raise NotImplementedError("À compléter")
 
 
 @app.cell(hide_code=True)
-def _(mo, precision_rappel, tests, tp):
+def _(mo, tests, tp):
     ok_todo8, _affichage = tp.verifier(tests.tests_precision_rappel(precision_rappel), mo)
     _affichage
     return (ok_todo8,)
@@ -964,13 +997,11 @@ def _(
     A_tr,
     A_va,
     autoencodeur,
-    erreur_reconstruction,
     mo,
     np,
     ok_todo7,
     ok_todo8,
     plt,
-    precision_rappel,
     tp,
     y_anomalie,
 ):
@@ -1027,7 +1058,6 @@ def _(
     np,
     ok_todo8,
     plt,
-    precision_rappel,
     scores_anomalie,
     scores_validation,
     seuil_centile,
@@ -1202,15 +1232,7 @@ def _(mo):
 
 
 @app.cell
-def _(
-    AutoencodeurConv,
-    bouton_skab,
-    erreur_reconstruction,
-    mo,
-    np,
-    ok_todo7,
-    tp,
-):
+def _(AutoencodeurConv, bouton_skab, mo, np, ok_todo7, tp):
     tp.bloquer_si(not ok_todo7, mo, "Terminez le TODO 7 d'abord.")
     mo.stop(not tp.lance(bouton_skab), mo.md("Cliquez pour lancer (téléchargement de 4 Mo, puis environ 1 minute)."))
     skab = tp.charger_skab(progression=lambda it: mo.status.progress_bar(it, title="Téléchargement de SKAB"))
