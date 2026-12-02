@@ -276,7 +276,7 @@ def _(np):
         train = (train-moyenne)/ecart_type
         val = (val-moyenne)/ecart_type
         test = (test-moyenne)/ecart_type
-    
+
         return train, val, test, moyenne, ecart_type
 
     return (decouper_et_normaliser,)
@@ -385,20 +385,26 @@ def _(mo):
     return
 
 
-app._unparsable_cell(
-    """
+@app.cell
+def _(np):
     def prevision_naive(X, horizon):
-        \"\"\"Répète la dernière valeur observée.\"\"\"
-        P = 
-        raise NotImplementedError(\"À compléter\")
+        """Répète la dernière valeur observée."""
+        N, taille_entree = X.shape
+        P = np.zeros((N, horizon))
+        for i in range(N):
+            P[i, :] = np.array([X[i, -1]] * horizon)
+        return P
 
     def prevision_saisonniere(X, horizon, periode=24):
-        \"\"\"Recopie ce qui s'est passé une période plus tôt (horizon <= periode).\"\"\"
-        # TODO 3b
-        raise NotImplementedError(\"À compléter\")
-    """,
-    name="_"
-)
+        """Recopie ce qui s'est passé une période plus tôt (horizon <= periode)."""
+        N, taille_entree = X.shape
+        P = np.zeros((N, horizon))
+        for i in range(N):
+            P[i, :] = np.array([X[i, j-periode] for j in range(horizon)])
+        return P
+
+
+    return prevision_naive, prevision_saisonniere
 
 
 @app.cell(hide_code=True)
@@ -470,7 +476,7 @@ def _(mo):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** ...
+    **Votre réponse :** La prévision naïve est bien meilleure que la saisonnière. C'est normal, la distribution de données n'est pas la même entre le train et le test d'où les mauvaises performances pour la méthode saisonnière.
     """)
     return
 
