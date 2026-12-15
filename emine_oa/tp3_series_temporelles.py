@@ -539,7 +539,8 @@ def _(nn):
         def forward(self, x):  # x : (lot, canaux, temps)
             """Convolution qui conserve la longueur et ne regarde jamais le futur."""
             # TODO 4
-            raise NotImplementedError("À compléter")
+            x = nn.functional.pad(x, (self.marge, 0))
+            return self.conv(x)
 
     return (ConvCausale,)
 
@@ -601,7 +602,7 @@ def _(mo):
 def decouper_en_patches(x, taille, pas):
     """(lot, longueur) -> (lot, n_patches, taille)."""
     # TODO 5
-    raise NotImplementedError("À compléter")
+    return x.unfold(1, taille, pas)
 
 
 @app.cell(hide_code=True)
@@ -662,7 +663,8 @@ def _(nn):
         def forward(self, x):  # x : (lot, longueur)
             """Le modèle interne prédit des écarts par rapport à la dernière valeur observée."""
             # TODO 6
-            raise NotImplementedError("À compléter")
+            dernier = x[:, -1:]
+            return self.modele(x - dernier) + dernier
 
     return (PrevisionNormalisee,)
 
@@ -812,9 +814,9 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. ...
-    2. ...
-    3. ...
+    1. Sans normalisation par fenêtre, les réseaux risquent de moins bien prévoir les températures car le niveau change entre le train et le test. Avec la normalisation, ils apprennent surtout les variations de température. Je m'attends donc à une amélioration, mais il faut comparer les MAE pour savoir s'ils battent la méthode naïve. Le prétraitement peut être aussi important que le choix du réseau.
+    2. Le meilleur modèle est celui qui a la MAE la plus faible dans le tableau. Ridge possède seulement 2 328 paramètres et les méthodes naïve et saisonnière n'ont aucun paramètre à apprendre. Je comparerais aussi les temps d'entraînement avant de choisir un réseau. Le classement et les temps exacts restent à relever après l'exécution.
+    3. Le Transformer n'est pas forcément meilleur que le LSTM ou le TCN sur une série aussi simple. Il pourrait être plus intéressant avec davantage de données, plusieurs séries et des dépendances sur des périodes plus longues. Il faut vérifier son résultat dans le tableau.
     """)
     return
 
@@ -945,7 +947,18 @@ def _(mo):
 def erreur_reconstruction(modele, X):
     """Une erreur quadratique moyenne par fenêtre : tableau numpy de forme (N,)."""
     # TODO 7
-    raise NotImplementedError("À compléter")
+    import torch
+
+    parametre = next(modele.parameters(), None)
+    if parametre is None:
+        parametre = next(modele.buffers(), None)
+    appareil = parametre.device if parametre is not None else torch.device("cpu")
+    dtype = parametre.dtype if parametre is not None and parametre.is_floating_point() else torch.float32
+    x = torch.as_tensor(X, dtype=dtype, device=appareil)
+    with torch.no_grad():
+        reconstruction = modele(x)
+        erreurs = ((x - reconstruction) ** 2).mean(dim=(1, 2))
+    return erreurs.cpu().numpy()
 
 
 @app.cell(hide_code=True)
@@ -975,7 +988,16 @@ def _(mo):
 def precision_rappel(scores, etiquettes, seuil):
     """Renvoie (precision, rappel) pour les alertes scores > seuil."""
     # TODO 8
-    raise NotImplementedError("À compléter")
+    import numpy as np
+
+    alertes = np.asarray(scores) > seuil
+    anomalies = np.asarray(etiquettes) == 1
+    vrais_positifs = int((alertes & anomalies).sum())
+    n_alertes = int(alertes.sum())
+    n_anomalies = int(anomalies.sum())
+    precision = vrais_positifs / n_alertes if n_alertes else 0.0
+    rappel = vrais_positifs / n_anomalies if n_anomalies else 0.0
+    return precision, rappel
 
 
 @app.cell(hide_code=True)
@@ -1155,7 +1177,9 @@ def _(mo):
        cas, que faudrait-il prévoir pour un système qui reste en service plusieurs mois ?
     3. Quels types d'anomalies injectées sont les plus difficiles à détecter, et pourquoi ?
 
-    ...
+    1. Si une panne coûte 50 fois plus cher qu'une fausse alerte, je choisirais le centile qui minimise le coût sur la validation avec ce rapport de coûts. Je privilégierais donc le rappel. Si on ne peut traiter que deux alertes par semaine, il faut augmenter le seuil et vérifier le nombre d'alertes par semaine sur la validation (environ 14 fenêtres évaluées par semaine).
+    2. Le même seuil peut donner des résultats différents sur le test car les températures et les charges peuvent évoluer avec le temps. Je comparerais les histogrammes et les nombres d'erreurs affichés pour le vérifier. En production, il faudrait surveiller les scores et recalibrer le seuil régulièrement à partir de données récentes validées.
+    3. Je pense que les dérives lentes et les capteurs figés sont potentiellement plus difficiles à détecter, surtout si les valeurs restent proches du fonctionnement normal. Un pic important ou un bruit intense devrait être plus visible, même si un pic très court peut être dilué dans la moyenne de la fenêtre. Il faudrait vérifier cela sur les événements injectés.
     """)
     return
 
@@ -1174,14 +1198,14 @@ def _(mo):
     | Rubrique | Prévision de la température | Détection d'anomalies |
     |---|---|---|
     | Problème métier | Anticiper une surchauffe du transformateur | Alerter l'opérateur sur un comportement anormal |
-    | Baseline classique et son score | ... | ... |
-    | Modèle retenu et pourquoi | ... | ... |
-    | Métrique principale et score obtenu | ... | ... |
-    | Seuil ou réglage retenu, justification métier | ... | ... |
-    | Coût (entraînement, inférence, matériel) | ... | ... |
-    | Principaux cas d'échec | ... | ... |
-    | Le deep learning est-il justifié ici ? | ... | ... |
-    | Déployable en l'état ? Sinon, que manque-t-il ? | ... | ... |
+    | Baseline classique et son score | Ridge et prévision naïve ; MAE à relever. | ACP et Isolation Forest ; AP à relever. |
+    | Modèle retenu et pourquoi | Je privilégierais Ridge si sa MAE est proche de celle du meilleur réseau, car il est plus simple. | Je retiendrais le détecteur ayant une bonne AP et un faible coût métier ; avantage au plus simple à résultats proches. |
+    | Métrique principale et score obtenu | MAE en °C, valeur à relever après exécution. | AP, puis précision et rappel au seuil choisi ; valeurs à relever. |
+    | Seuil ou réglage retenu, justification métier | 96 heures en entrée et 24 heures à prévoir ; tester le recentrage. | Centile minimisant le coût sur la validation. |
+    | Coût (entraînement, inférence, matériel) | Ridge : 2 328 paramètres, entraînement rapide sur CPU ; temps à mesurer. | Autoencodeur : 30 époques, CPU possible ; comparer les temps aux méthodes classiques. |
+    | Principaux cas d'échec | Changements de niveau, variations brutales ou cycles différents. | Anomalies discrètes et changement du fonctionnement normal. |
+    | Le deep learning est-il justifié ici ? | Seulement si le gain de MAE est suffisant par rapport à Ridge. | Seulement si le gain de détection justifie le coût supplémentaire. |
+    | Déployable en l'état ? Sinon, que manque-t-il ? | Non, il faut tester sur de nouvelles périodes et surveiller les erreurs. | Non, il faut tester sur de vraies anomalies et régler le seuil avec les opérateurs. |
     """)
     return
 
@@ -1204,7 +1228,7 @@ def _(mo):
     classique a-t-elle fait jeu égal ou mieux ? Proposez une règle pratique pour décider, au début d'un
     projet, s'il faut investir dans un réseau de neurones.
 
-    ...
+    Le deep learning est particulièrement intéressant pour les images et la détection d'objets, car il peut apprendre des motifs complexes. Pour les séries temporelles, des méthodes plus simples comme Ridge ou la prévision naïve peuvent être très compétitives. Pour les anomalies, il faut aussi comparer l'autoencodeur à l'ACP et à Isolation Forest. Je commencerais donc toujours par une méthode classique, puis je testerais un réseau si les résultats sont insuffisants. Je ne peux pas confirmer les gagnants des TD 1 et 2 ni ceux de ce TD sans leurs résultats.
     """)
     return
 
@@ -1302,6 +1326,20 @@ def _(mo):
     - Remplacez l'autoencodeur convolutif par un autoencodeur LSTM (encodeur et décodeur `nn.LSTM`) et comparez.
     - Prévision : passez l'horizon de 24 à 96 heures. Le classement des modèles change-t-il ?
     - Prévision : donnez aux réseaux les 7 canaux en entrée au lieu de la seule température. Est-ce mieux ?
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **Votre réponse :**
+
+    1. Je m'attends à ce que le protocole B puisse mieux fonctionner car il apprend sur des données normales plus proches des conditions de chaque expérience. Le protocole A peut avoir plus de données mais des distributions différentes. Je comparerais les moyennes, les écarts-types et les histogrammes des capteurs pour vérifier cette hypothèse, ainsi que l'AP des deux protocoles.
+    2. Pour valve2 et other, il faudrait refaire la même comparaison en gardant les mêmes tailles de fenêtres et les mêmes modèles. Les résultats restent à mesurer car le notebook lance seulement la comparaison sur valve1.
+    3. Je choisirais un seuil sur des données de validation en donnant un coût plus élevé à une panne qu'à une intervention inutile. Il faut éviter de choisir le seuil sur le test et vérifier que le nombre d'alertes reste raisonnable.
+    4. Je calculerais l'erreur quadratique moyenne sur le temps pour chaque capteur, puis je chercherais le capteur ayant la plus grande erreur. On ne peut pas savoir lequel sans les reconstructions du modèle.
+    5. Pour la pompe, je comparerais l'AP, le rappel, les fausses alertes et le temps de calcul. Je choisirais Isolation Forest si ses résultats sont proches de ceux de l'autoencodeur, car il est plus simple. Sinon, l'autoencodeur pourrait être justifié si les anomalies supplémentaires détectées compensent son coût. Il faudrait encore valider le seuil sur de nouvelles expériences avant le déploiement.
     """)
     return
 
