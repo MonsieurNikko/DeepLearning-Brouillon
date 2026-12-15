@@ -1,0 +1,278 @@
+{
+  "retenu_classique": {
+    "famille": "classique",
+    "combinaison": [
+      "LBP",
+      "histogramme"
+    ],
+    "C": 10,
+    "acc_val": 0.9916666666666667,
+    "nom": "LBP + histogramme + SVM (C = 10)"
+  },
+  "retenu_deep": {
+    "famille": "embeddings",
+    "extracteur": "effnet_bas",
+    "C": 10.0,
+    "acc_val": 1.0,
+    "nom": "EfficientNet-B0 gelé, activations basses (features[:6]) + régression logistique (C = 10.0)"
+  },
+  "essais": [
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "histogramme"
+      ],
+      "C": 1,
+      "acc_val": 0.9,
+      "nom": "HOG + histogramme + SVM (C = 1)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "histogramme"
+      ],
+      "C": 10,
+      "acc_val": 0.9166666666666666,
+      "nom": "HOG + histogramme + SVM (C = 10)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "histogramme"
+      ],
+      "C": 100,
+      "acc_val": 0.9166666666666666,
+      "nom": "HOG + histogramme + SVM (C = 100)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "LBP"
+      ],
+      "C": 1,
+      "acc_val": 0.9333333333333333,
+      "nom": "HOG + LBP + SVM (C = 1)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "LBP"
+      ],
+      "C": 10,
+      "acc_val": 0.9666666666666667,
+      "nom": "HOG + LBP + SVM (C = 10)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "LBP"
+      ],
+      "C": 100,
+      "acc_val": 0.9666666666666667,
+      "nom": "HOG + LBP + SVM (C = 100)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "LBP",
+        "histogramme"
+      ],
+      "C": 1,
+      "acc_val": 0.9666666666666667,
+      "nom": "LBP + histogramme + SVM (C = 1)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "LBP",
+        "histogramme"
+      ],
+      "C": 10,
+      "acc_val": 0.9916666666666667,
+      "nom": "LBP + histogramme + SVM (C = 10)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "LBP",
+        "histogramme"
+      ],
+      "C": 100,
+      "acc_val": 0.9916666666666667,
+      "nom": "LBP + histogramme + SVM (C = 100)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "LBP",
+        "histogramme"
+      ],
+      "C": 1,
+      "acc_val": 0.95,
+      "nom": "HOG + LBP + histogramme + SVM (C = 1)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "LBP",
+        "histogramme"
+      ],
+      "C": 10,
+      "acc_val": 0.9666666666666667,
+      "nom": "HOG + LBP + histogramme + SVM (C = 10)"
+    },
+    {
+      "famille": "classique",
+      "combinaison": [
+        "HOG",
+        "LBP",
+        "histogramme"
+      ],
+      "C": 100,
+      "acc_val": 0.9666666666666667,
+      "nom": "HOG + LBP + histogramme + SVM (C = 100)"
+    },
+    {
+      "famille": "embeddings",
+      "extracteur": "effnet",
+      "C": 0.01,
+      "acc_val": 0.9833333333333333,
+      "nom": "EfficientNet-B0 gelé (dernière couche) + régression logistique (C = 0.01)"
+    },
+    {
+      "famille": "embeddings",
+      "extracteur": "effnet",
+      "C": 0.1,
+      "acc_val": 0.9833333333333333,
+      "nom": "EfficientNet-B0 gelé (dernière couche) + régression logistique (C = 0.1)"
+    },
+    {
+      "famille": "embeddings",
+      "extracteur": "effnet",
+      "C": 1.0,
+      "acc_val": 0.9916666666666667,
+      "nom": "EfficientNet-B0 gelé (dernière couche) + régression logistique (C = 1.0)"
+    },
+    {
+      "famille": "embeddings",
+      "extracteur": "effnet",
+      "C": 10.0,
+      "acc_val": 0.9916666666666667,
+      "nom": "EfficientNet-B0 gelé (dernière couche) + régression logistique (C = 10.0)"
+    },
+    {
+      "famille": "embeddings",
+      "extracteur": "effnet_bas",
+      "C": 0.01,
+      "acc_val": 0.9833333333333333,
+      "nom": "EfficientNet-B0 gelé, activations basses (features[:6]) + régression logistique (C = 0.01)"
+    },
+    {
+      "famille": "embeddings",
+      "extracteur": "effnet_bas",
+      "C": 0.1,
+      "acc_val": 0.9916666666666667,
+      "nom": "EfficientNet-B0 gelé, activations basses (features[:6]) + régression logistique (C = 0.1)"
+    },
+    {
+      "famille": "embeddings",
+      "extracteur": "effnet_bas",
+      "C": 1.0,
+      "acc_val": 0.9916666666666667,
+      "nom": "EfficientNet-B0 gelé, activations basses (features[:6]) + régression logistique (C = 1.0)"
+    },
+    {
+      "famille": "embeddings",
+      "extracteur": "effnet_bas",
+      "C": 10.0,
+      "acc_val": 1.0,
+      "nom": "EfficientNet-B0 gelé, activations basses (features[:6]) + régression logistique (C = 10.0)"
+    },
+    {
+      "famille": "fine-tuning",
+      "etages": 2,
+      "acc_val": 1.0,
+      "duree_s": 66,
+      "nom": "EfficientNet-B0 fine-tuné, 2 étage(s) dégelé(s), 8 époques",
+      "sauvegarde": true
+    },
+    {
+      "famille": "fine-tuning",
+      "etages": 0,
+      "acc_val": 0.975,
+      "duree_s": 57,
+      "nom": "EfficientNet-B0 fine-tuné, 0 étage(s) dégelé(s), 8 époques (non sauvegardé)",
+      "sauvegarde": false
+    },
+    {
+      "famille": "fine-tuning",
+      "etages": 1,
+      "acc_val": 0.975,
+      "duree_s": 64,
+      "nom": "EfficientNet-B0 fine-tuné, 1 étage(s) dégelé(s), 8 époques (non sauvegardé)",
+      "sauvegarde": false
+    }
+  ],
+  "courbe": [
+    {
+      "images par type": 10,
+      "référence classique (val)": "84.2 %",
+      "embeddings effnet_bas + rég. logistique (val)": "97.5 %",
+      "_c": 0.8416666666666667,
+      "_d": 0.975
+    },
+    {
+      "images par type": 30,
+      "référence classique (val)": "94.2 %",
+      "embeddings effnet_bas + rég. logistique (val)": "96.7 %",
+      "_c": 0.9416666666666667,
+      "_d": 0.9666666666666667
+    },
+    {
+      "images par type": 100,
+      "référence classique (val)": "97.5 %",
+      "embeddings effnet_bas + rég. logistique (val)": "100.0 %",
+      "_c": 0.975,
+      "_d": 1.0
+    },
+    {
+      "images par type": 180,
+      "référence classique (val)": "99.2 %",
+      "embeddings effnet_bas + rég. logistique (val)": "100.0 %",
+      "_c": 0.9916666666666667,
+      "_d": 1.0
+    }
+  ],
+  "test": {
+    "acc_classique": 0.9816666666666667,
+    "acc_deep": 0.9983333333333333,
+    "rappel_classique": [
+      1.0,
+      0.97,
+      0.98,
+      0.99,
+      1.0,
+      0.95
+    ],
+    "rappel_deep": [
+      1.0,
+      0.99,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ms_par_image": {
+      "modèle retenu (deep)": 3.930221458431333,
+      "référence classique": 15.302262916229665
+    }
+  }
+}
