@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.1"
+__generated_with = "0.25.0"
 app = marimo.App(
     width="medium",
     app_title="TD 5a - Graphes et recommandation",
@@ -21,7 +21,7 @@ def _():
     import torch
     import torch.nn as nn
 
-    sys.path.insert(0, str(Path(mo.notebook_dir()) / "outils"))
+    sys.path.insert(0, str(Path(mo.notebook_dir()).parent / "outils"))
     import tests_tp5 as tests
     import tp_utils as tp
 
@@ -225,9 +225,8 @@ def _(cora, mo, torch, tp):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Question** : laquelle des deux informations est la plus utile ici, le contenu ou les liens ?
-
-    **Réponse :** Les liens sont les plus pertinents dans ce cas étant donné que 81% des citations relient deux articles du même thème.
+    **Votre réponse :** laquelle des deux informations est la plus utile ici, le contenu ou les liens ?
+    Reliez-le au pourcentage de citations entre articles du même thème affiché plus haut.
 
     ...
     """)
@@ -263,13 +262,9 @@ def _(torch):
     def normaliser_adjacence(A):
         """A : (N, N) à valeurs 0/1. Renvoie D^(-1/2) (A + I) D^(-1/2), sans modifier A."""
         # TODO 1
-        N = A.shape[0]
-        A_ = A + torch.eye(N, device=A.device, dtype=A.dtype)
-        D = A_.sum(dim=1)
-        D_inv_sqrt = torch.diag(D.pow(-0.5))
-
-        return D_inv_sqrt @ A_ @ D_inv_sqrt
-
+        A_boucles = A + torch.eye(A.shape[0])
+        racine = A_boucles.sum(dim=1).sqrt()
+        return A_boucles / racine[:, None] / racine[None, :]
     return (normaliser_adjacence,)
 
 
@@ -300,9 +295,8 @@ def _(nn):
 
         def forward(self, x, A_norm):  # x : (N, entree), A_norm : (N, N)
             """Chaque nœud transforme ses caractéristiques, puis agrège celles de ses voisins."""
-            N, entree = x.shape
-            return A_norm @ self.lineaire(x) 
-
+            # TODO 2
+            return A_norm @ self.lineaire(x)
     return (CoucheGCN,)
 
 
@@ -482,9 +476,9 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. Le GCN combine les informations du contenu des articles et de leurs connexions dans le graphe. Il atteint une accuracy de 0,817, contre 0,592 pour la régression logistique et 0,729 pour la propagation d'étiquettes.
-    2. Dans ce jeu, l'attention dégrade légérement l'accuracy par rapport au GAN. Dans des graphes type détection de fraudes, GAT pourrait avoir des meilleurs résultats que GAN car certaines informations sont plus significatives que d'autres.
-    3. Dans le réseau le moins profond, chaque sommet connait que ses voisins, pas assez d'infos. Tandis que dans le réseau le plus profond, chaque sommet connait quasiment tout le graphe, trop d'infos ce qui provoque un sur-lissage => les représentations finissent par se ressembler donc la classification devient plus difficile. Néanmoins, il faudrait faire plusieurs essai et moyenner pour chaque nb de couche afin de conclure.
+    1. ...
+    2. ...
+    3. ...
     """)
     return
 
@@ -520,15 +514,22 @@ def _(mo):
     return
 
 
-@app.function
-def recommander(embeddings, noeud, k, deja_lies):
-    """Indices des k nœuds les plus similaires à `noeud`, hors lui-même et hors `deja_lies`."""
-    # TODO 3
-    raise NotImplementedError("À compléter")
+@app.cell
+def _(np):
+    def recommander(embeddings, noeud, k, deja_lies):
+        """Indices des k nœuds les plus similaires à `noeud`, hors lui-même et hors `deja_lies`."""
+        # TODO 3
+        E = np.asarray(embeddings, dtype=np.float64)
+        E = E / np.maximum(np.linalg.norm(E, axis=1, keepdims=True), 1e-12)
+        similarites = E @ E[noeud]
+        similarites[noeud] = -np.inf
+        similarites[list(deja_lies)] = -np.inf
+        return np.argsort(-similarites, kind="stable")[:k]
+    return (recommander,)
 
 
 @app.cell(hide_code=True)
-def _(mo, tests, tp):
+def _(mo, recommander, tests, tp):
     ok_todo3, _affichage = tp.verifier(tests.tests_recommandation(recommander), mo)
     _affichage
     return (ok_todo3,)
@@ -552,6 +553,7 @@ def _(
     ok_todo1,
     ok_todo2,
     ok_todo3,
+    recommander,
     torch,
     tp,
 ):

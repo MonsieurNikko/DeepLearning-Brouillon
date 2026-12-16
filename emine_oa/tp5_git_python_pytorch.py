@@ -22,7 +22,7 @@ def _():
     from sklearn.linear_model import LogisticRegression
     from torch.utils.data import DataLoader, TensorDataset
 
-    sys.path.insert(0, str(Path(mo.notebook_dir()) / "outils"))
+    sys.path.insert(0, str(Path(mo.notebook_dir()).parent / "outils"))
     import tests_tp5 as tests
     import tp_utils as tp
 
@@ -100,9 +100,9 @@ def _(mo):
     | `git pull` | récupère les commits des autres depuis GitHub et les fusionne avec les vôtres |
     | `git log --oneline` | affiche l'historique, un commit par ligne |
 
-    Travaillez avec les membres de votre groupe de projet, chacun sur son ordinateur. Un groupe incomplet fait
-    cette étape avec ses voisins, dans un dépôt d'essai à supprimer ensuite. Les commandes se tapent dans un
-    terminal (PowerShell sous Windows). À la fin de l'étape, le groupe a son dépôt, un dossier par membre avec
+    Travaillez avec les membres de votre groupe de projet, chacun sur son ordinateur. Un groupe pas encore formé
+    fait cette étape avec ses voisins, puis retire les dossiers ajoutés (`git rm -r prenom_nom`). Les commandes se
+    tapent dans un terminal (PowerShell sous Windows). À la fin de l'étape, le groupe a son dépôt, un dossier par membre avec
     son TD 1, et le début de son README.
 
     ### 1.2 Une fois par ordinateur (chacun)
@@ -118,37 +118,22 @@ def _(mo):
     `git pull` s'arrête avec le message « You have divergent branches and need to specify how to reconcile
     them ».
 
-    ### 1.3 Créer le dépôt du groupe (un seul membre)
+    ### 1.3 Le dépôt du groupe : le dépôt personnel d'un membre
 
-    Si votre groupe a déjà son dépôt (un membre a repris son dépôt personnel, par exemple), passez à 1.4.
+    Pas de nouveau dépôt à créer : un membre, appelé A ici, prête son dépôt personnel, qui devient le dépôt du
+    groupe. Il est déjà relié au dépôt du cours, il contient l'environnement (`pyproject.toml`, `uv.lock`,
+    `outils/`), et l'enseignant y est déjà collaborateur.
 
-    a. Sur GitHub, créez un dépôt **vide** : ne cochez ni README, ni `.gitignore`, ni licence.
-
-    b. Placez-vous dans le dossier qui contient déjà votre dépôt personnel (par exemple `Documents`), pour que
-       les deux dépôts soient côte à côte. Clonez-y le dépôt du cours sous le nom `projet-usine`, puis reliez-le
-       au dépôt du groupe (remplacez `<compte>/<depot-du-groupe>`) :
-
-    ```bash
-    git clone https://github.com/FranklinB13/applications-modeles-ia-td projet-usine
-    cd projet-usine
-    git remote rename origin prof
-    git remote add origin https://github.com/<compte>/<depot-du-groupe>
-    git push -u origin main
-    ```
-
-    Le dépôt du groupe contient ainsi l'environnement du cours (`pyproject.toml`, `uv.lock`, `outils/`), et le
-    distant `prof` permet de récupérer les mises à jour du cours.
-
-    c. Sur GitHub, dans le dépôt du groupe : Settings, Collaborators, Add people. Ajoutez les autres membres et
-       l'enseignant (`FranklinB13`).
+    A ouvre son dépôt sur GitHub : Settings, Collaborators, Add people, et ajoute les autres membres. A n'a rien
+    à cloner : il continue dans son dossier habituel.
 
     ### 1.4 Cloner le dépôt du groupe (les autres membres)
 
     Acceptez l'invitation reçue par courriel ou dans les notifications GitHub. Puis, dans le dossier qui contient
-    votre dépôt personnel :
+    votre dépôt personnel (par exemple `Documents`), clonez le dépôt de A sous le nom `projet-usine` :
 
     ```bash
-    git clone https://github.com/<compte>/<depot-du-groupe> projet-usine
+    git clone https://github.com/<compte-de-A>/<depot-de-A> projet-usine
     cd projet-usine
     uv sync
     ```
@@ -157,14 +142,15 @@ def _(mo):
 
     ```
     Documents/
-        applications-modeles-ia-td/     votre dépôt personnel, où vous faites les TD
-        projet-usine/                   le dépôt du groupe
+        applications-modeles-ia-td/     votre dépôt personnel, où vous continuez les TD
+        projet-usine/                   le dépôt du groupe (celui de A)
     ```
 
-    Depuis `projet-usine`, votre dépôt personnel est donc `../applications-modeles-ia-td` (`..` est le dossier
-    parent, aussi sous PowerShell). Adaptez si votre dépôt personnel porte un autre nom.
+    Le dépôt du groupe ne reçoit que les copies de vos TD. Depuis `projet-usine`, votre dépôt personnel est
+    `../applications-modeles-ia-td` (`..` est le dossier parent, aussi sous PowerShell). Adaptez si votre dépôt
+    personnel porte un autre nom.
 
-    **Point de contrôle :** `git remote -v` affiche `origin` suivi de l'adresse du dépôt du groupe.
+    **Point de contrôle :** `git remote -v`, dans `projet-usine`, affiche `origin` suivi de l'adresse du dépôt de A.
     """)
     return
 
@@ -174,8 +160,8 @@ def _(mo):
     mo.md(r"""
     ### 1.5 Chacun son dossier, et le premier refus
 
-    Chacun crée dans `projet-usine` son dossier `prenom_nom/` (minuscules, sans accent) et y copie son TD 1 et
-    le fichier `.html` correspondant. Exemple pour Léa Martin :
+    Chacun crée dans le dépôt du groupe son dossier `prenom_nom/` (minuscules, sans accent) et y copie son TD 1
+    et le fichier `.html` correspondant. Exemple pour Léa Martin, depuis `projet-usine` :
 
     ```bash
     mkdir lea_martin
@@ -184,6 +170,9 @@ def _(mo):
     cp ../applications-modeles-ia-td/__marimo__/tp1_vision.html lea_martin/__marimo__/
     git status
     ```
+
+    A travaille déjà dans le dépôt du groupe : pour lui, pas de `../applications-modeles-ia-td/` devant les
+    fichiers (par exemple `cp tp1_vision.py hugo_petit/`).
 
     `git status` affiche le dossier comme non suivi :
 
@@ -365,7 +354,7 @@ def _():
     def formes():
         """Vos réponses : un tuple par question."""
         # TODO 1
-        raise NotImplementedError("À compléter")
+        return {"a": (8, 8), "b": (1797, 64), "c": (8, 8), "d": (1797,), "e": (1797, 1, 8, 8)}
     return (formes,)
 
 
@@ -419,7 +408,10 @@ def _(np):
     def normaliser(X_train, X):
         """Centre et réduit chaque colonne de X avec la moyenne et l'écart-type de X_train."""
         # TODO 2
-        raise NotImplementedError("À compléter")
+        moyenne = X_train.mean(axis=0)
+        ecart = X_train.std(axis=0)
+        ecart = np.where(ecart == 0, 1.0, ecart)
+        return (X - moyenne) / ecart
     return (normaliser,)
 
 
@@ -449,11 +441,11 @@ def _(nn):
         def __init__(self):
             super().__init__()
             # TODO 3 : définissez les couches
-            raise NotImplementedError("À compléter")
+            self.reseau = nn.Sequential(nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 10))
 
         def forward(self, x):  # x : (n, 64)
             # TODO 3 : renvoyez les scores, de forme (n, 10)
-            raise NotImplementedError("À compléter")
+            return self.reseau(x)
     return (Classifieur,)
 
 
@@ -506,7 +498,15 @@ def _(np):
     def une_epoque(modele, chargeur, critere, optimiseur):
         """Parcourt une fois les données d'entraînement. Renvoie la moyenne des pertes des lots."""
         # TODO 4
-        raise NotImplementedError("À compléter")
+        modele.train()
+        pertes = []
+        for xb, yb in chargeur:
+            optimiseur.zero_grad()
+            perte = critere(modele(xb), yb)
+            perte.backward()
+            optimiseur.step()
+            pertes.append(perte.item())
+        return float(np.mean(pertes))
     return (une_epoque,)
 
 
@@ -534,7 +534,12 @@ def _(torch):
     def evaluer(modele, chargeur):
         """Taux de bonnes réponses du modèle sur les données du chargeur."""
         # TODO 5
-        raise NotImplementedError("À compléter")
+        modele.eval()
+        bons = 0
+        with torch.no_grad():
+            for xb, yb in chargeur:
+                bons += (modele(xb).argmax(dim=1) == yb).sum().item()
+        return bons / len(chargeur.dataset)
     return (evaluer,)
 
 
@@ -622,11 +627,14 @@ def _(mo):
 def _(Classifieur, torch):
     def sauver(modele, chemin):
         # TODO 6
-        raise NotImplementedError("À compléter")
+        torch.save(modele.state_dict(), chemin)
 
     def recharger(chemin):
         # TODO 6
-        raise NotImplementedError("À compléter")
+        modele = Classifieur()
+        modele.load_state_dict(torch.load(chemin))
+        modele.eval()
+        return modele
     return recharger, sauver
 
 
@@ -683,7 +691,7 @@ def _(mo):
     mo.md(r"""
     ## Étape 4 — Rendre le mini-TP par une pull request
 
-    Dans le terminal, dans `projet-usine`. Cette fois, personne ne pousse directement sur `main`. Chacun
+    Dans le terminal, dans le dépôt du groupe (`projet-usine`, ou son dossier habituel pour A). Cette fois, personne ne pousse directement sur `main`. Chacun
     travaille sur une branche, c'est-à-dire une ligne d'historique séparée, puis demande sur GitHub qu'un autre
     membre la relise et la fusionne dans `main`. Cette demande s'appelle une pull request. Elle n'existe pas dans
     Git : c'est une fonction de GitHub.
@@ -714,7 +722,8 @@ def _(mo):
     git push -u origin mini-tp-lea
     ```
 
-    `git checkout -b` crée la branche et passe dessus, ce qui remplace `git branch` suivi de `git checkout`.
+    A copie sans le chemin `../applications-modeles-ia-td/`, comme à l'étape 1.5. `git checkout -b` crée la
+    branche et passe dessus, ce qui remplace `git branch` suivi de `git checkout`.
     `git push -u origin mini-tp-lea` envoie la branche sur GitHub sous le même nom.
 
     Sur GitHub :

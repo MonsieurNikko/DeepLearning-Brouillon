@@ -21,7 +21,7 @@ def _():
     import torch
     import torch.nn as nn
 
-    sys.path.insert(0, str(Path(mo.notebook_dir()) / "outils"))
+    sys.path.insert(0, str(Path(mo.notebook_dir()).parent / "outils"))
     import tests_tp5 as tests
     import tp_utils as tp
 
@@ -296,7 +296,9 @@ def _(np):
     def choisir_action(q_valeurs, epsilon, rng):
         """Politique epsilon-gloutonne. Renvoie le numéro (int) de l'action choisie."""
         # TODO 1
-        raise NotImplementedError("À compléter")
+        if rng.random() < epsilon:
+            return int(rng.integers(len(q_valeurs)))
+        return int(np.argmax(q_valeurs))
     return (choisir_action,)
 
 
@@ -334,7 +336,8 @@ def _(np):
     def mise_a_jour_q(Q, etat, action, recompense, etat_suivant, termine, alpha, gamma):
         """Applique une étape de Q-learning à la table Q (modifiée sur place)."""
         # TODO 2
-        raise NotImplementedError("À compléter")
+        cible = recompense if termine else recompense + gamma * np.max(Q[etat_suivant])
+        Q[etat][action] += alpha * (cible - Q[etat][action])
     return (mise_a_jour_q,)
 
 
@@ -561,7 +564,8 @@ def _(mo):
 def cibles_dqn(recompenses, q_suivants, termines, gamma):
     """Cibles de régression de DQN, une par transition, sans gradient."""
     # TODO 3
-    raise NotImplementedError("À compléter")
+    meilleur_suivant = q_suivants.max(dim=1).values
+    return (recompenses + gamma * (1 - termines) * meilleur_suivant).detach()
 
 
 @app.cell(hide_code=True)
