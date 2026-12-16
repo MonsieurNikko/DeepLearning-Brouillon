@@ -1,0 +1,26 @@
+[
+  {
+    "famille": "fine-tuning",
+    "etages": 0,
+    "acc_val": 0.975,
+    "duree_s": 57,
+    "nom": "EfficientNet-B0 fine-tuné, 0 étage(s) dégelé(s), 8 époques",
+    "sauvegarde": false
+  },
+  {
+    "famille": "fine-tuning",
+    "etages": 1,
+    "acc_val": 0.975,
+    "duree_s": 64,
+    "nom": "EfficientNet-B0 fine-tuné, 1 étage(s) dégelé(s), 8 époques",
+    "sauvegarde": false
+  },
+  {
+    "famille": "fine-tuning",
+    "etages": 2,
+    "acc_val": 1.0,
+    "duree_s": 66,
+    "nom": "EfficientNet-B0 fine-tuné, 2 étage(s) dégelé(s), 8 époques",
+    "sauvegarde": true
+  }
+]

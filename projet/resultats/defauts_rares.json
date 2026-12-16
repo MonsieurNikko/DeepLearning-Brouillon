@@ -1,0 +1,1062 @@
+{
+  "meilleure_classique": {
+    "representation": "classique",
+    "equilibre": false,
+    "augmentation": false,
+    "C": 10,
+    "acc": 0.9916666666666667,
+    "rappel_rare": 1.0,
+    "precision_rare": 1.0,
+    "n_ok_rare": 20,
+    "n_rare": 20
+  },
+  "meilleure_deep": {
+    "representation": "effnet_bas",
+    "equilibre": false,
+    "augmentation": false,
+    "C": 10.0,
+    "acc": 1.0,
+    "rappel_rare": 1.0,
+    "precision_rare": 1.0,
+    "n_ok_rare": 20,
+    "n_rare": 20
+  },
+  "detecteur_rare": "rare_sur",
+  "essais": [
+    {
+      "representation": "classique",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 1,
+      "acc": 0.9666666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 10,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 100,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 1,
+      "acc": 0.9666666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 10,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 100,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 1,
+      "acc": 0.9666666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 10,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 100,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 1,
+      "acc": 0.9666666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 10,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "classique",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 100,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 0.01,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 0.1,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 1.0,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 0.01,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 0.9523809523809523,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 0.1,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 0.9523809523809523,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 0.9523809523809523,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 10.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 0.9523809523809523,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 0.01,
+      "acc": 0.975,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 0.1,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 0.01,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 0.9523809523809523,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 0.1,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 0.9523809523809523,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 0.9523809523809523,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet_bas",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 10.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 0.9523809523809523,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 0.01,
+      "acc": 0.975,
+      "rappel_rare": 0.95,
+      "precision_rare": 1.0,
+      "n_ok_rare": 19,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 0.1,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 1.0,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 10.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 0.01,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 0.1,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 0.01,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 0.1,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 10.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 0.01,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 0.1,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "effnet",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 0.01,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 0.1,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 0.01,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 0.1,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 1.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 0.01,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 0.1,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 0.01,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 0.1,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 1.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "dino",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 0.01,
+      "acc": 0.9833333333333333,
+      "rappel_rare": 0.95,
+      "precision_rare": 1.0,
+      "n_ok_rare": 19,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 0.1,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": false,
+      "augmentation": false,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 0.01,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 0.1,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": false,
+      "augmentation": true,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 0.01,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 0.1,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 1.0,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": true,
+      "augmentation": false,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 0.01,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 0.1,
+      "acc": 0.9916666666666667,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 1.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    },
+    {
+      "representation": "clip",
+      "equilibre": true,
+      "augmentation": true,
+      "C": 10.0,
+      "acc": 1.0,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 20,
+      "n_rare": 20
+    }
+  ],
+  "test": {
+    "Deep, toutes les images (cible)": {
+      "acc": 0.9983333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 100,
+      "n_rare": 100
+    },
+    "Référence classique, 15 images rares, sans solution": {
+      "acc": 0.98,
+      "rappel_rare": 0.98,
+      "precision_rare": 1.0,
+      "n_ok_rare": 98,
+      "n_rare": 100
+    },
+    "Référence classique, 15 images rares, meilleure solution": {
+      "acc": 0.98,
+      "rappel_rare": 0.98,
+      "precision_rare": 1.0,
+      "n_ok_rare": 98,
+      "n_rare": 100
+    },
+    "Deep, 15 images rares, sans solution": {
+      "acc": 0.9983333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 100,
+      "n_rare": 100
+    },
+    "Deep, 15 images rares, meilleure solution": {
+      "acc": 0.9983333333333333,
+      "rappel_rare": 1.0,
+      "precision_rare": 1.0,
+      "n_ok_rare": 100,
+      "n_rare": 100
+    },
+    "yolo_complet": {
+      "tous": {
+        "vp": 1257,
+        "fp": 1179,
+        "fn": 170,
+        "precision": 0.5160098522167488,
+        "rappel": 0.8808689558514365,
+        "toles_ratees": 6,
+        "n_toles": 600,
+        "cout_par_tole": 113.3,
+        "rappel_par_classe": [
+          0.6130434782608696,
+          0.9114285714285715,
+          0.9776357827476039,
+          0.8896551724137931,
+          0.8910891089108911,
+          0.9732620320855615
+        ],
+        "defauts_par_classe": [
+          230,
+          350,
+          313,
+          145,
+          202,
+          187
+        ]
+      },
+      "rares": {
+        "vp": 142,
+        "fp": 137,
+        "fn": 89,
+        "precision": 0.5089605734767025,
+        "rappel": 0.6147186147186147,
+        "toles_ratees": 5,
+        "n_toles": 100,
+        "cout_par_tole": 291.4,
+        "rappel_par_classe": [
+          0.6130434782608696,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "defauts_par_classe": [
+          230,
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "yolo_rare": {
+      "tous": {
+        "vp": 1312,
+        "fp": 1698,
+        "fn": 115,
+        "precision": 0.43588039867109635,
+        "rappel": 0.9194113524877365,
+        "toles_ratees": 1,
+        "n_toles": 600,
+        "cout_par_tole": 97.6,
+        "rappel_par_classe": [
+          0.808695652173913,
+          0.9285714285714286,
+          0.9776357827476039,
+          0.896551724137931,
+          0.905940594059406,
+          0.9732620320855615
+        ],
+        "defauts_par_classe": [
+          230,
+          350,
+          313,
+          145,
+          202,
+          187
+        ]
+      },
+      "rares": {
+        "vp": 187,
+        "fp": 576,
+        "fn": 44,
+        "precision": 0.24508519003931847,
+        "rappel": 0.8095238095238095,
+        "toles_ratees": 1,
+        "n_toles": 100,
+        "cout_par_tole": 219.2,
+        "rappel_par_classe": [
+          0.808695652173913,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "defauts_par_classe": [
+          230,
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "yolo_rare_sur": {
+      "tous": {
+        "vp": 1276,
+        "fp": 1211,
+        "fn": 151,
+        "precision": 0.5130679533574588,
+        "rappel": 0.8941836019621584,
+        "toles_ratees": 2,
+        "n_toles": 600,
+        "cout_par_tole": 96.7,
+        "rappel_par_classe": [
+          0.6956521739130435,
+          0.9285714285714286,
+          0.9712460063897763,
+          0.896551724137931,
+          0.8663366336633663,
+          0.9732620320855615
+        ],
+        "defauts_par_classe": [
+          230,
+          350,
+          313,
+          145,
+          202,
+          187
+        ]
+      },
+      "rares": {
+        "vp": 161,
+        "fp": 209,
+        "fn": 70,
+        "precision": 0.43513513513513513,
+        "rappel": 0.696969696969697,
+        "toles_ratees": 1,
+        "n_toles": 100,
+        "cout_par_tole": 199.8,
+        "rappel_par_classe": [
+          0.6956521739130435,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "defauts_par_classe": [
+          230,
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}
