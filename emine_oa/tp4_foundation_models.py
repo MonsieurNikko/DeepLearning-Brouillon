@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.0"
+__generated_with = "0.25.1"
 app = marimo.App(
     width="medium",
     app_title="TD 4 - Foundation models et IA générative",
@@ -232,7 +232,13 @@ def _(np):
     def similarite_cosinus(A, B):
         """A : (n, d), B : (m, d) -> tableau (n, m) des similarités cosinus."""
         # TODO 1
-        raise NotImplementedError("À compléter")
+        # On normalise chaque ligne avant de comparer les directions.
+        A_norme = np.linalg.norm(A, axis=1, keepdims=True)
+        B_norme = np.linalg.norm(B, axis=1, keepdims=True)
+        A_normalise = A / np.where(A_norme == 0, 1, A_norme)
+        B_normalise = B / np.where(B_norme == 0, 1, B_norme)
+        return A_normalise @ B_normalise.T
+
     return (similarite_cosinus,)
 
 
@@ -263,7 +269,11 @@ def _(np, similarite_cosinus):
     def classer_zero_shot(emb_images, emb_textes, temperature=100):
         """Probabilité de chaque classe pour chaque image : softmax(temperature x cosinus)."""
         # TODO 2
-        raise NotImplementedError("À compléter")
+        scores = temperature * similarite_cosinus(emb_images, emb_textes)
+        # On retire le maximum pour éviter les débordements de exp.
+        exp_scores = np.exp(scores - scores.max(axis=1, keepdims=True))
+        return exp_scores / exp_scores.sum(axis=1, keepdims=True)
+
     return (classer_zero_shot,)
 
 
@@ -360,18 +370,41 @@ def _(accuracy_zero_shot, bouton_mesure, mo, tp):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** notez les formulations essayées et leur score. Laquelle marche le mieux ? Pourquoi la
+    **Question**: Notez les formulations essayées et leur score. Laquelle marche le mieux ? Pourquoi la
     formulation change-t-elle le résultat, alors que le modèle et les images sont identiques ?
 
     | Formulation | Accuracy sur les vignettes de réglage |
     |---|---|
-    | mots seuls, en anglais | |
-    | « a photo of a ... » | |
-    | descriptions précises | |
-    | en français | |
+    | mots seuls, en anglais | Non relevée sur le réglage |
+    | « a photo of a ... » | Non mesurée |
+    | descriptions précises | Non mesurée |
+    | en français | Non mesurée |
 
-    Formulation retenue : ... Accuracy sur les vignettes mises de côté : ... Diffère-t-elle de l'accuracy de
-    réglage ? Pour quelles raisons pourrait-elle en différer ?
+    Les 4 formulations à tester (dans l'ordre des 5 classes) :
+
+    - Mots seuls : `helmet`, `gloves`, `vest`, `boots`, `goggles`.
+    - Phrases : `a photo of a helmet`, `a photo of gloves`, `a photo of a vest`, `a photo of boots`, `a photo of goggles`.
+    - Descriptions : `a construction hard hat`, `protective work gloves`, `a high-visibility safety vest`, `protective work boots`, `protective safety goggles`.
+    - Français : `casque de chantier`, `gants de protection`, `gilet de haute visibilité`, `bottes de sécurité`, `lunettes de protection`.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Votre réponse :**
+
+    Pour cette exécution, j'ai utilisé les 5 mots anglais seuls. Sur les 503 vignettes, 252 servent au
+    réglage et 251 sont mises de côté. Sur ces 251 vignettes, j'obtiens **91,2 % d'accuracy**, soit
+    229 bonnes prédictions et 22 erreurs. Le hasard uniforme est à 20 %, donc CLIP gagne 71,2 points
+    sans aucun exemple annoté pour adapter le modèle.
+
+    Je ne peux pas encore dire quelle formulation est la meilleure sans les scores de réglage des 4 essais.
+    Je m'attends à ce que les descriptions précises en anglais soient utiles, car CLIP a surtout appris
+    avec des légendes en anglais. Changer les phrases change les embeddings des 5 classes, donc les
+    similarités avec les images, même si les poids du modèle restent fixes. Le score de 91,2 % correspond
+    uniquement aux mots seuls sur les vignettes mises de côté. Je ne l'utilise pas pour choisir de nouveaux prompts.
     """)
     return
 
@@ -458,9 +491,25 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. ...
-    2. ...
-    3. ...
+    1. Oui, la sonde linéaire dépasse le zéro-shot (91,2 %) dès 2 exemples par classe, soit 10 images
+       annotées au total. Elle atteint environ 93 %, contre 82 % avec un seul exemple par classe.
+    2. Voici les scores approximatifs que je lis sur le graphique (moyennes de 5 tirages) :
+
+       | Exemples par classe | CLIP + sonde linéaire | Pixels + couleur + SVM |
+       |---|---|---|
+       | 1 | 82 % | 34 % |
+       | 2 | 93 % | 47 % |
+       | 5 | 95 % | 58 % |
+       | 10 | 97 % | 67 % |
+       | 20 | 98 % | 75 % |
+
+       L'écart passe d'environ 48 points à 23 points : il diminue de 25 points, mais CLIP reste devant.
+       Les 512 features déjà apprises sont plus utiles que les pixels et les couleurs quand on a peu
+       de données. Le zéro-shot n'est pas évalué sur exactement les mêmes images que les deux courbes,
+       donc sa comparaison avec la sonde reste indicative.
+    3. Par exemple, à la réception d'un nouvel équipement de sécurité qu'on n'a encore jamais photographié,
+       on peut écrire une description et commencer avec 0 image annotée. Pour un SVM supervisé, il faudrait
+       d'abord collecter des exemples de cette classe.
     """)
     return
 
@@ -488,7 +537,9 @@ def _(np, similarite_cosinus):
     def rechercher(emb_requete, emb_corpus, k=5):
         """Indices des k éléments du corpus les plus proches de la requête (similarité cosinus décroissante)."""
         # TODO 3
-        raise NotImplementedError("À compléter")
+        scores = similarite_cosinus(emb_requete[None, :], emb_corpus)[0]
+        return np.argsort(-scores)[:k]
+
     return (rechercher,)
 
 
@@ -564,7 +615,11 @@ def _(np):
     def precision_a_k(indices, pertinents, k):
         """Proportion d'images pertinentes parmi les k premiers résultats."""
         # TODO 4
-        raise NotImplementedError("À compléter")
+        if k <= 0:
+            return 0.0
+        premiers = np.asarray(indices, dtype=int)[:k]
+        return float(np.asarray(pertinents, dtype=bool)[premiers].sum() / k)
+
     return (precision_a_k,)
 
 
@@ -657,14 +712,41 @@ def _(
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** sur quoi chaque méthode s'appuie-t-elle pour juger que deux images se ressemblent ?
+    **Question**: Sur quoi chaque méthode s'appuie-t-elle pour juger que deux images se ressemblent ?
     Laquelle retrouve le *contenu* (ce que font les personnes, ce qu'elles portent) ? Comparez la précision
     des différentes requêtes : lesquelles réussissent, lesquelles échouent, et comment l'expliquez-vous ?
+    """)
+    return
 
-    ...
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Votre réponse :** La méthode classique compare 48 valeurs d'histogrammes de couleur. Elle peut retrouver deux images
+    de même couleur même si elles ne montrent pas la même situation. CLIP compare 512 valeurs qui résument
+    plutôt le contenu : les personnes, les équipements et la scène. Sur l'image requête du bâtiment en
+    briques, les 5 résultats CLIP montrent des chantiers de maçonnerie avec des murs en briques. La méthode
+    classique retrouve surtout des scènes aux couleurs proches, dont une pelleteuse et des travaux de terrassement.
+    Pour la requête textuelle sur le gilet orange, les 6 images affichées montrent bien des gilets orange.
+
+    | Requête | Précision à 10 | Hasard | Écart |
+    |---|---|---|---|
+    | Casque | 100 % | 77 % | +23 points |
+    | Sans casque | 20 % | 46 % | -26 points |
+    | Gilet | 100 % | 82 % | +18 points |
+    | Lunettes | 70 % | 47 % | +23 points |
+    | Gants | 80 % | 65 % | +15 points |
+    | Moyenne | 74 % | 63,4 % | +10,6 points |
+
+    CLIP fait mieux que le hasard sur 4 requêtes sur 5, avec 37 résultats pertinents sur 50. Pour les
+    casques et les gilets, il retrouve 10 bonnes images sur 10. Les lunettes et les gants sont plus petits,
+    ce qui peut expliquer leurs scores plus faibles (7/10 et 8/10). Le vrai problème est la négation :
+    « sans casque » ne donne que 2 résultats pertinents sur 10, contre 4,6 attendus en moyenne au hasard.
+    CLIP semble reconnaître le concept de casque sans bien distinguer sa présence de son absence.
+    Je ne l'utiliserais donc pas seul pour signaler les personnes sans casque.
     """)
     return
 
@@ -706,7 +788,8 @@ def _(mo):
 def bruiter(x0, t, alphas_cumules, bruit):
     """Saute directement à l'étape t du bruitage : x_t = racine(ac) x0 + racine(1 - ac) bruit."""
     # TODO 5
-    raise NotImplementedError("À compléter")
+    coef = alphas_cumules[t].reshape(-1, *[1] * (x0.dim() - 1))
+    return coef.sqrt() * x0 + (1 - coef).sqrt() * bruit
 
 
 @app.cell(hide_code=True)
@@ -842,7 +925,14 @@ def _(mo):
 def etape_debruitage(x_t, t, bruit_predit, betas, alphas, alphas_cumules, z):
     """Calcule x_(t-1) à partir de x_t et du bruit prédit. z : bruit frais, ignoré quand t == 0."""
     # TODO 6
-    raise NotImplementedError("À compléter")
+    beta = betas[t]
+    alpha = alphas[t]
+    alpha_cumule = alphas_cumules[t]
+    x_precedent = (x_t - beta / (1 - alpha_cumule).sqrt() * bruit_predit) / alpha.sqrt()
+    # À la dernière étape, on ne rajoute plus de bruit.
+    if t > 0:
+        x_precedent = x_precedent + beta.sqrt() * z
+    return x_precedent
 
 
 @app.cell(hide_code=True)
@@ -894,11 +984,20 @@ def _(
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** les points générés sont-ils des copies des points d'entraînement, ou de nouveaux points
+    **Question**: les points générés sont-ils des copies des points d'entraînement, ou de nouveaux points
     qui suivent la même forme ? Que se passe-t-il si vous supprimez le bruit frais $z$ dans votre TODO 6
     (essayez, puis remettez-le) ?
 
-    ...
+    **Votre réponse :** Le modèle génère 2 000 points à partir du bruit en apprenant la distribution des 3 000 points
+    d'entraînement. Après 3 000 itérations, l'erreur sur le bruit passe d'environ 0,52 à 0,33, soit une
+    baisse d'environ 37 %. À t = 199, on part d'un nuage de bruit. Vers t = 60, la forme commence à
+    apparaître et à t = 0, on reconnaît les deux lunes. Elles restent un peu plus épaisses que les vraies
+    données. Le modèle apprend donc la forme générale, sans que le graphique suffise à prouver l'absence de copies.
+
+    Avec z, on ajoute du bruit à 199 étapes sur 200, mais pas à t = 0. Sans bruit frais, les étapes deviennent
+    déterministes pour un même nuage initial : il reste du hasard au départ, mais la distribution générée
+    peut changer. Je n'ai pas encore le graphique sans z pour vérifier cet effet expérimentalement.
+    Le TODO 6 conserve le bruit frais comme prévu.
     """)
     return
 
@@ -976,10 +1075,22 @@ def _(
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** comparez $g = 0$, $g = 2$ et $g = 5$ pour la même classe. Que gagne-t-on et que
+    **Question** : comparez $g = 0$, $g = 2$ et $g = 5$ pour la même classe. Que gagne-t-on et que
     perd-on quand $g$ augmente ? Les 12 images sont-elles identiques ? D'où vient leur diversité ?
 
-    ...
+    **Votre réponse :** Je prends la classe basket pour comparer les 3 valeurs de g (12 images par valeur).
+
+    | g | Observation ou effet attendu | Baskets reconnaissables sur 12 |
+    |---|---|---|
+    | 0 | La classe demandée est ignorée : plusieurs types de vêtements peuvent apparaître. | Non mesuré |
+    | 2 | La forme de la chaussure est reconnaissable malgré quelques pixels flous. | 12/12 (estimation visuelle) |
+    | 5 | La condition est plus forte, mais on risque de perdre en diversité ou d'avoir des artefacts. | Non mesuré |
+
+    Pour g = 2, la première image part d'un bruit pur à t = 199. La silhouette apparaît vers t = 100
+    et devient nette à t = 0. Les 12 baskets sont différentes : la hauteur, la forme et les détails de
+    la semelle changent. Cette diversité vient des 12 bruits initiaux et du bruit frais ajouté au cours
+    des étapes. Avec g = 2, on a déjà un bon respect de la classe. Il reste à comparer les grilles pour
+    g = 0 et g = 5 pour confirmer le compromis entre respect de la classe et diversité.
     """)
     return
 
@@ -1016,13 +1127,13 @@ def _(mo):
     | Rubrique | Votre réponse |
     |---|---|
     | Problème métier | Retrouver dans une banque d'images de chantier les situations décrites par un responsable sécurité |
-    | Baseline classique et son score | ... |
-    | Modèle retenu et pourquoi | ... |
-    | Métrique principale et score obtenu | ... |
-    | Coût (annotation, entraînement, inférence, matériel) | ... |
-    | Principaux cas d'échec | ... |
-    | Le foundation model est-il justifié ici ? | ... |
-    | Déployable en l'état ? Sinon, que manque-t-il ? | ... |
+    | Baseline classique et son score | Recherche aléatoire : précision moyenne à 10 attendue de 63,4 % sur les 5 requêtes. Les histogrammes de couleur (48 valeurs) sont aussi comparés visuellement en recherche par image. |
+    | Modèle retenu et pourquoi | CLIP : il accepte des requêtes textuelles, utilise des embeddings de 512 valeurs et dépasse le hasard sur 4 requêtes sur 5. |
+    | Métrique principale et score obtenu | Précision moyenne à 10 : 74 % (37 résultats pertinents sur 50), soit +10,6 points par rapport au hasard. |
+    | Coût (annotation, entraînement, inférence, matériel) | 0 annotation supplémentaire pour la recherche, 0 entraînement de CLIP, modèle d'environ 600 Mo. La cellule d'encodage du corpus de 500 images a pris 15,86 s. La cellule des 5 requêtes a pris 122 ms au total, affichage compris (pas une mesure isolée de latence). |
+    | Principaux cas d'échec | Absence de casque : 20 % contre 46 % au hasard. Les petits équipements sont aussi moins bien retrouvés (70 % pour les lunettes et 80 % pour les gants). |
+    | Le foundation model est-il justifié ici ? | Oui, pour aider à retrouver des images sans nouvel entraînement. Il atteint 100 % pour les casques et les gilets sur les 10 premiers résultats. Pour la sécurité, je ne l'utiliserais pas comme détecteur autonome. |
+    | Déployable en l'état ? Sinon, que manque-t-il ? | Pas encore en production : il faut une évaluation indépendante sur de nouvelles images, mesurer la latence et valider les erreurs avec le responsable sécurité. Pour une aide à la recherche, je garderais une vérification humaine. |
     """)
     return
 
@@ -1038,14 +1149,29 @@ def _(mo):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** comparez le YOLO fine-tuné du TD 2 et CLIP utilisé aujourd'hui, selon trois critères :
+    **Question**: Comparez le YOLO fine-tuné du TD 2 et CLIP utilisé aujourd'hui, selon trois critères :
     le nombre d'images annotées nécessaires, le temps de calcul avant d'obtenir un premier résultat, et la
     qualité du résultat. Attention : les deux ne résolvent pas le même problème. Le YOLO localise 11 classes dans
     l'image entière ; CLIP nomme ici, parmi 5 classes, un objet déjà découpé. Dites ce qui se compare directement
     et ce qui ne se compare pas. Dans quel cas partiriez-vous d'un foundation model, dans quel cas d'un modèle
     spécialisé ?
 
-    ...
+
+    **Votre réponse :**
+    - Annotation : YOLO a nécessité 700 images annotées avec des boîtes, contre 0 image annotée pour
+      utiliser CLIP en zéro-shot sur les vignettes. CLIP a quand même été pré-entraîné sur des millions
+      de paires image-texte (400 millions pour le CLIP original présenté dans le cours).
+    - Calcul : le TD indique environ 50 minutes d'entraînement pour YOLO, contre 0 minute d'entraînement
+      supplémentaire pour CLIP. Il faut néanmoins télécharger environ 600 Mo de poids et encoder les images
+      avant d'obtenir un premier résultat. Le temps réel de cette opération reste à mesurer.
+    - Qualité : YOLO détecte et localise 11 classes dans une image entière (mAP du TD 2 : [à relever]).
+      CLIP classe des vignettes déjà découpées parmi 5 classes (accuracy finale : 91,2 % sur 251 vignettes, hasard : 20 %).
+      On ne peut pas comparer directement un mAP et une accuracy, car les tâches et les données diffèrent.
+
+    Je partirais de CLIP pour rechercher des images ou reconnaître de nouvelles classes sans annotation.
+    Je choisirais un détecteur spécialisé comme YOLO si je dois localiser plusieurs objets et déclencher
+    des alertes de sécurité avec un seuil validé. Le coût d'annotation et d'adaptation se compare, mais pas
+    les scores bruts des deux tâches.
     """)
     return
 
@@ -1125,6 +1251,25 @@ def _(mo):
     2. Remplacez CLIP par **DINOv2** (`tp.charger_dino()`, puis passez les images dans le modèle pour obtenir les
        embeddings). DINO a été entraîné sans texte, sur des images seules : la précision change-t-elle ?
     3. Réduisez votre classe rare à 15 images dans l'historique : la retrouve-t-on encore ?
+
+    **Ma réponse pour la piste A :** j'ai utilisé 60 images par type dans l'historique et 10 requêtes
+    par type, soit 360 images d'historique et 60 requêtes pour les 6 types de défauts.
+
+    | Défaut | Précision à 5 CLIP | Précision à 5 classique |
+    |---|---|---|
+    | crazing | 100 % | 12 % |
+    | inclusion | 100 % | 64 % |
+    | patches | 94 % | 8 % |
+    | pitted_surface | 100 % | 66 % |
+    | rolled-in_scale | 100 % | 18 % |
+    | scratches | 100 % | 18 % |
+    | Moyenne | 99 % | 31 % |
+
+    CLIP fait mieux sur les 6 types, avec 297 résultats pertinents sur 300 contre 93 pour le classique,
+    soit un gain de 68 points. Le seul type où CLIP n'atteint pas 100 % est patches (47/50).
+    C'est encourageant même si CLIP n'a pas été conçu pour les tôles. Pour le projet, je testerais
+    d'abord DINOv2 et je réduirais une classe de 60 à 15 images (-75 %) pour voir si le score reste élevé.
+    Ces deux expériences restent à faire : les 99 % ne mesurent pas encore le cas de la classe rare.
 
     *Piste B*
 
