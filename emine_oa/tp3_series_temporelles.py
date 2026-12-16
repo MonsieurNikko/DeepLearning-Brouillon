@@ -237,8 +237,9 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. Les températures oscilles à l'échelle des mois dû aux saisons (été chauds et hiver froids) et à l'échelle des journées en moyenne (les matins sont plus froids que les après midi). Globalement, on observe une tendance à la baisse sur les deux années indépendamment des oscillations saisonnières.
-    2. Le niveau de température est plus bas qu'en fin de période. Un modèle entraîné sur le début et testé sur la fin risque donc de surestimer les températures en fin de période et de moins bien généraliser.
+    1. Les températures baissent sur le long terme. En moyenne pour chaque jour, l'heure la plus froide est 6h et l'heure la plus chaude est 16h.
+
+    2. Le niveau de température est plus bas qu'en fin de période. Ainsi, un modèle entraîné sur ces données risque de surestimer les températures en fin de période et de moins bien généraliser.
     """)
     return
 
@@ -476,7 +477,7 @@ def _(mo):
 @app.cell
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** La prévision naïve est bien meilleure que la saisonnière. C'est normal, la distribution de données n'est pas la même entre le train et le test d'où les mauvaises performances pour la méthode saisonnière.
+    **Votre réponse :** La prévision naïve est meilleure que la prévision saisonnière. Ce résultat est plutôt surprenant compte tenu de la périodicité journalière observée précédemment. Je suppose que les variations de température entre deux journées sont plus importantes que l'effet de la saisonnalité journalière moyenne. Ainsi, la dernière température observée serait plus représentative des températures à venir que celles de la veille. La tendance globale à la baisse des températures pourrait également contribuer à ce résultat.
     """)
     return
 
@@ -814,9 +815,11 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. Sans normalisation par fenêtre, les réseaux risquent de moins bien prévoir les températures car le niveau change entre le train et le test. Avec la normalisation, ils apprennent surtout les variations de température. Je m'attends donc à une amélioration, mais il faut comparer les MAE pour savoir s'ils battent la méthode naïve. Le prétraitement peut être aussi important que le choix du réseau.
-    2. Le meilleur modèle est celui qui a la MAE la plus faible dans le tableau. Ridge possède seulement 2 328 paramètres et les méthodes naïve et saisonnière n'ont aucun paramètre à apprendre. Je comparerais aussi les temps d'entraînement avant de choisir un réseau. Le classement et les temps exacts restent à relever après l'exécution.
-    3. Le Transformer n'est pas forcément meilleur que le LSTM ou le TCN sur une série aussi simple. Il pourrait être plus intéressant avec davantage de données, plusieurs séries et des dépendances sur des périodes plus longues. Il faut vérifier son résultat dans le tableau.
+    1. Sans normalisation par fenêtre, la prévision naïve est loin devant les prévisions des réseaux. Avec normalisation, les réseaux ont de meilleures performances que la prévision naïve. On conclut que le prétraitement est aussi important que le choix du réseau.
+
+    2. Le meilleur modèle est la régression linéaire RIDGE. L'entraînement est beaucoup plus rapide que les réseaux et le nombre de paramètres est faible par rapport aux autres.
+
+    3. Le transformer reste meilleur que le LSTM mais est moins bien que le TCN. Il pourrait prendre l'avantage dans un environnement avec plus de données, un plus grand horizon.
     """)
     return
 
@@ -1165,10 +1168,10 @@ def _(mo, np, plt, scores_anomalie, scores_validation, seuil_centile):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Votre réponse :**
+    **Questions**
 
     1. Quel seuil retiendriez-vous si une panne de transformateur coûte 50 fois plus cher qu'un déplacement
        inutile ? Et si l'équipe ne peut traiter que deux alertes par semaine ?
@@ -1176,10 +1179,20 @@ def _(mo):
        attendiez ? Les scores se répartissent-ils de la même façon sur les deux périodes ? Si ce n'est pas le
        cas, que faudrait-il prévoir pour un système qui reste en service plusieurs mois ?
     3. Quels types d'anomalies injectées sont les plus difficiles à détecter, et pourquoi ?
+    """)
+    return
 
-    1. Si une panne coûte 50 fois plus cher qu'une fausse alerte, je choisirais le centile qui minimise le coût sur la validation avec ce rapport de coûts. Je privilégierais donc le rappel. Si on ne peut traiter que deux alertes par semaine, il faut augmenter le seuil et vérifier le nombre d'alertes par semaine sur la validation (environ 14 fenêtres évaluées par semaine).
-    2. Le même seuil peut donner des résultats différents sur le test car les températures et les charges peuvent évoluer avec le temps. Je comparerais les histogrammes et les nombres d'erreurs affichés pour le vérifier. En production, il faudrait surveiller les scores et recalibrer le seuil régulièrement à partir de données récentes validées.
-    3. Je pense que les dérives lentes et les capteurs figés sont potentiellement plus difficiles à détecter, surtout si les valeurs restent proches du fonctionnement normal. Un pic important ou un bruit intense devrait être plus visible, même si un pic très court peut être dilué dans la moyenne de la fenêtre. Il faudrait vérifier cela sur les événements injectés.
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Votre réponse :**
+
+    1. Si une panne de transformateur coûte 50 fois plus cher qu'un déplacement inutile, je privilégierais un seuil bas afin de maximiser le rappel et de limiter les anomalies non détectées. Je retiendrais le centile 50, qui minimise déjà le coût sur la validation avec un rapport de coûts de 4. En revanche, si l'équipe ne peut traiter que deux alertes par semaine, il faut augmenter le seuil. Puisqu'une fenêtre est évaluée toutes les 12 heures, soit 14 fenêtres par semaine, je choisirais un seuil proche du centile 86 sur la validation, puis je vérifierais que cette contrainte est respectée.
+
+    2. Le seuil choisi sur la validation ne donne pas exactement les mêmes résultats sur le test. Au centile 85, on obtient 22 fausses alertes sur la validation contre 8 sur le test, mais 46 anomalies manquées dans les deux cas. Les distributions des scores sont également différentes : bien que leurs médianes soient proches (0,080 contre 0,078), le 90e centile est plus élevé sur la validation (0,246 contre 0,164). Cela montre que la distribution des scores peut évoluer au cours du temps. Pour un système restant en service plusieurs mois, il faudrait donc surveiller cette évolution et recalibrer régulièrement le seuil à partir de données récentes validées.
+
+    3. D'après le graphique des scores d'anomalie, les capteurs figés semblent particulièrement difficiles à détecter, notamment ceux injectés aux heures 384 et 2260. Cela pourrait s'expliquer par le fait qu'un signal constant reste relativement facile à reconstruire par l'autoencodeur, surtout si sa valeur reste proche des valeurs normales. Certaines anomalies brèves, comme les pics, peuvent également être difficiles à détecter, car leur erreur de reconstruction est moyennée sur les 48 heures et les 7 canaux de la fenêtre. À l'inverse, certaines dérives importantes, comme celles injectées aux heures 619 et 2495, semblent mieux détectées, car elles entraînent des erreurs de reconstruction plus importantes sur plusieurs heures.
     """)
     return
 
@@ -1192,7 +1205,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     | Rubrique | Prévision de la température | Détection d'anomalies |
@@ -1221,14 +1234,26 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Votre réponse :** dans quels cas le deep learning a-t-il nettement gagné, dans quels cas la méthode
+    **Questions**
+
+    Dans quels cas le deep learning a-t-il nettement gagné, dans quels cas la méthode
     classique a-t-elle fait jeu égal ou mieux ? Proposez une règle pratique pour décider, au début d'un
     projet, s'il faut investir dans un réseau de neurones.
+    """)
+    return
 
-    Le deep learning est particulièrement intéressant pour les images et la détection d'objets, car il peut apprendre des motifs complexes. Pour les séries temporelles, des méthodes plus simples comme Ridge ou la prévision naïve peuvent être très compétitives. Pour les anomalies, il faut aussi comparer l'autoencodeur à l'ACP et à Isolation Forest. Je commencerais donc toujours par une méthode classique, puis je testerais un réseau si les résultats sont insuffisants. Je ne peux pas confirmer les gagnants des TD 1 et 2 ni ceux de ce TD sans leurs résultats.
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Votre réponse :**
+
+    Le deep learning est particulièrement intéressant pour la classification d'images et la détection d'objets, car il permet d'apprendre des motifs complexes difficiles à définir manuellement. Pour la prévision de séries temporelles, les méthodes classiques comme Ridge ou la prévision naïve peuvent être très compétitives. En revanche, pour la détection d'anomalies, l'autoencodeur a obtenu de meilleurs résultats que les méthodes classiques, avec une AP de 0,568 contre 0,445 pour l'ACP et 0,307 pour l'Isolation Forest.
+
+    Au début d'un projet, je commencerais donc systématiquement par une méthode classique servant de baseline. Je n'investirais dans un réseau de neurones que si le gain de performance est suffisamment important pour justifier les coûts supplémentaires d'entraînement, de calcul et de maintenance.
     """)
     return
 
@@ -1335,11 +1360,15 @@ def _(mo):
     mo.md(r"""
     **Votre réponse :**
 
-    1. Je m'attends à ce que le protocole B puisse mieux fonctionner car il apprend sur des données normales plus proches des conditions de chaque expérience. Le protocole A peut avoir plus de données mais des distributions différentes. Je comparerais les moyennes, les écarts-types et les histogrammes des capteurs pour vérifier cette hypothèse, ainsi que l'AP des deux protocoles.
-    2. Pour valve2 et other, il faudrait refaire la même comparaison en gardant les mêmes tailles de fenêtres et les mêmes modèles. Les résultats restent à mesurer car le notebook lance seulement la comparaison sur valve1.
-    3. Je choisirais un seuil sur des données de validation en donnant un coût plus élevé à une panne qu'à une intervention inutile. Il faut éviter de choisir le seuil sur le test et vérifier que le nombre d'alertes reste raisonnable.
-    4. Je calculerais l'erreur quadratique moyenne sur le temps pour chaque capteur, puis je chercherais le capteur ayant la plus grande erreur. On ne peut pas savoir lequel sans les reconstructions du modèle.
-    5. Pour la pompe, je comparerais l'AP, le rappel, les fausses alertes et le temps de calcul. Je choisirais Isolation Forest si ses résultats sont proches de ceux de l'autoencodeur, car il est plus simple. Sinon, l'autoencodeur pourrait être justifié si les anomalies supplémentaires détectées compensent son coût. Il faudrait encore valider le seuil sur de nouvelles expériences avant le déploiement.
+    1. Le protocole B donne les meilleurs résultats pour les trois détecteurs. Par exemple, l'AP de l'autoencodeur passe de 0,755 à 0,946 et celle de l'Isolation Forest de 0,358 à 0,797. Malgré une quantité plus importante de données normales dans le protocole A, je suppose que ces données sont moins représentatives des conditions de fonctionnement de chaque expérience. Le protocole B permet de mieux prendre en compte ces conditions en utilisant les 400 premières secondes de chaque expérience. Cette différence pourrait s'expliquer par une dérive de distribution des données (*distribution shift*). Il faudrait comparer les moyennes, les écarts-types et les histogrammes des capteurs pour vérifier cette hypothèse.
+
+    2. Pour les groupes valve2 et other, je reproduirais les deux protocoles en conservant les mêmes modèles, les mêmes tailles de fenêtres et les mêmes métriques. Cela permettrait de vérifier si la supériorité du protocole B et de l'autoencodeur se retrouve sur d'autres types d'anomalies.
+
+    3. Je suppose qu'une panne de pompe coûte 50 fois plus cher qu'une intervention inutile. Je chercherais donc sur la validation le seuil minimisant le coût total FP + 50 × FN. Je privilégierais ainsi un rappel élevé, quitte à accepter davantage de fausses alertes. Le seuil serait ensuite appliqué au test sans modification.
+
+    4. Pour identifier le capteur qui contribue le plus à l'erreur de reconstruction, je calculerais l'erreur quadratique moyenne pour chaque capteur, en faisant la moyenne uniquement sur la dimension temporelle. Le capteur présentant la plus grande erreur sur une fenêtre anormale serait celui dont le comportement s'éloigne le plus de la reconstruction du modèle. Cette information permettrait d'orienter le diagnostic du technicien.
+
+    5. Sur valve1, l'autoencodeur semble justifier son utilisation face à l'Isolation Forest. Avec le protocole B, il obtient une AP de 0,946 contre 0,797 et un meilleur F1 de 0,875 contre 0,792. Je privilégierais donc l'autoencodeur, à condition que ce gain de performance soit confirmé sur les autres expériences et que son coût de calcul reste acceptable. Il faudrait également comparer le coût des erreurs et le délai de détection avant de recommander son déploiement.
     """)
     return
 
