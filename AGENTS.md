@@ -20,7 +20,13 @@ Recopier les fonctions utiles dans `projet/` avec un commentaire qui dit d'où e
 
 ## Modes de travail
 
-Avant chaque tâche, l'agent demande le mode et attend la réponse. Par défaut : apprentissage.
+Avant chaque issue, l'agent rappelle en une phrase le but de l'issue, puis pose cette question et attend la réponse avant de faire quoi que ce soit :
+
+> Quel mode pour cette issue ?
+> 1. **Apprentissage** (par défaut) : je te guide pas à pas, c'est toi qui écris le code. Tu comprends tout et tu sauras l'expliquer à l'oral.
+> 2. **Fait** : j'écris le code, simple et commenté, puis tu le relis et tu dois le comprendre avant de committer.
+
+Sans réponse claire : mode apprentissage.
 
 ### Mode apprentissage (défaut)
 - L'agent n'écrit pas le code de l'issue. Il explique le but, découpe en petites
