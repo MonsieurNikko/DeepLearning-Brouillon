@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Dépôt brouillon du projet Usine 4.0 (sujet : `projet/SUJET.md`). Ce fichier et `docs/agents/` restent sur le brouillon et ne sont jamais poussés sur le dépôt officiel.
+Dépôt brouillon du projet Usine 4.0 (sujet : `projet/SUJET.md`). Ce fichier, `CLAUDE.md` et `docs/agents/` restent sur le brouillon et ne sont jamais poussés sur le dépôt officiel.
 
 ## Suivre les TD
 
