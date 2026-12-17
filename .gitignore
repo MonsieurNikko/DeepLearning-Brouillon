@@ -13,3 +13,6 @@ __pycache__/
 !**/__marimo__/*.html
 runs/
 .DS_Store
+
+# Aperçu local du rapport assemblé
+projet/rapport/rapport.html
