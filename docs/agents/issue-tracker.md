@@ -19,6 +19,8 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 Remotes de ce clone : `origin` = brouillon (`MonsieurNikko/DeepLearning-Brouillon`), `officiel` = rendu (`birdyy667/Projet-deep-learning-applique`). `gh` vise `origin` par défaut ; pour l'officiel, ajouter `-R birdyy667/Projet-deep-learning-applique`.
 
 - **Créer une issue** : la créer à l'identique (même titre, même corps) sur les deux dépôts, puis noter la correspondance en bas de chaque corps (`Officiel : #12` / `Brouillon : #7`). Fermer et étiqueter les deux en même temps.
+- **Taille** : une issue = une tâche faisable en une séance (2 h max). Corps de 10 lignes max : le but (1 phrase), ce qu'il faut faire (3 à 5 puces), comment vérifier que c'est fini. Plus gros : découper en plusieurs issues.
+- **Rédaction** : issues, commentaires, comptes rendus, messages de commit et README passent par le skill `humanizer`. Pas de mention d'outil ni d'agent dans les issues.
 - **Assigner** : chaque issue a un membre responsable. C'est lui qui fait le travail et qui pousse sur l'officiel.
 - **Travailler** : sur le brouillon. Les commits d'une issue ne touchent jamais `AGENTS.md` ni `docs/agents/`.
 - **Publier sur l'officiel** dès que l'issue est validée, pas en bloc à la fin (le sujet note un historique régulier) :
