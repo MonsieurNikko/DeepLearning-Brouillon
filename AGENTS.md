@@ -50,6 +50,12 @@ Sans réponse claire : mode apprentissage.
 
 ## Rédaction (issues, commits, comptes rendus, README, rapport)
 
+Tout texte lu par quelqu'un passe par deux skills, dans cet ordre, avant d'être committé ou publié :
+1. `humanizer` (https://github.com/blader/humanizer)
+2. `no-ai-slop` (https://github.com/petergyang/no-ai-slop)
+
+Pour les installer, copier le dossier qui contient `SKILL.md` (la racine du dépôt pour humanizer, `skills/no-ai-slop/` pour no-ai-slop) dans le dossier de skills de son agent : `~/.claude/skills/<nom>/` pour Claude Code, `~/.codex/skills/<nom>/` pour Codex. Si un skill n'est pas installé, l'agent le dit et applique au moins les règles ci-dessous.
+
 Phrases courtes et précises, avec des chiffres quand il y en a. À éviter : les tirets longs, le gras partout, les listes de trois par réflexe, « non seulement… mais aussi », les phrases de conclusion qui répètent, les mots creux (« crucial », « robuste », « essentiel », « en somme »). Pas de mention d'outil ni d'agent dans les issues et les commits.
 
 ## Agent skills
