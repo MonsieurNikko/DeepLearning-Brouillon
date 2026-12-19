@@ -31,36 +31,14 @@
 |---|---|
 | détecteur seul (classe de la boîte la plus sûre) | 97.5 % |
 | classifieur de la partie 1 | 100.0 % |
-| retenu : classifieur |  |
 
-## Test (mesuré une seule fois) : localisation
+## Validation : coût de bout en bout des systèmes complets
 
-| méthode | précision | rappel | tôles sans alerte | coût de localisation par tôle |
-|---|---|---|---|---|
-| Référence (écart au fond local) | 40.1 % | 38.9 % [36.4 ; 41.4] | 1/600 | 320 € |
-| YOLOv8n | 51.6 % | 88.1 % [86.3 ; 89.7] | 6/600 | 113 € |
-
-## Test : type par type
-
-| type | défauts annotés | rappel YOLO | rappel référence | AP@0,5 YOLO | tôles mal typées |
-|---|---|---|---|---|---|
-| crazing | 230 | 61.3 % | 34.8 % | 0.374 | 0/100 |
-| inclusion | 350 | 91.1 % | 33.7 % | 0.81 | 1/100 |
-| patches | 313 | 97.8 % | 15.0 % | 0.947 | 0/100 |
-| pitted_surface | 145 | 89.0 % | 64.1 % | 0.834 | 0/100 |
-| rolled-in_scale | 202 | 89.1 % | 47.0 % | 0.481 | 0/100 |
-| scratches | 187 | 97.3 % | 65.2 % | 0.922 | 0/100 |
-
-## Test : système complet
-
-- Localisation par YOLO (seuil 0.10), type donné par le classifieur.
-- Tôles sans aucune alerte : 6/600 ; tôles signalées avec un mauvais type : 1/600.
-- Coût moyen par tôle défectueuse : 113.5 € (localisation 113.3 €, type 0.2 €).
-- mAP@0,5 (test) : 0.728.
-
-## Figure
-
-![exemples de détections sur le test](detection_exemples_test.png)
+| système | coût de localisation par tôle | tôles signalées avec un mauvais type | coût de bout en bout par tôle |
+|---|---|---|---|
+| Référence classique (fond local + classifieur classique) | 290.3 € | 1/120 | 291.2 € |
+| YOLO seul | 90.7 € | 3/120 | 93.2 € |
+| Hybride (YOLO + classifieur de la partie 1) (retenu : coût minimal) | 90.7 € | 0/120 | 90.7 € |
 
 ## Coût de calcul
 

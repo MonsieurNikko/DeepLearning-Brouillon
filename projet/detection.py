@@ -12,8 +12,9 @@ Prolonge l'étape 11 du TD 2. Démarche :
    l'avance.
 4. Seuil de confiance : celui qui minimise, sur la validation, le coût par tôle tiré de `commun.COUTS_TOLES`
    (tôle sans aucune alerte, zone défectueuse non encadrée, zone signalée pour rien).
-5. Le système complet : qui donne le TYPE de défaut de la tôle ? Le détecteur seul (classe de sa boîte la plus
-   sûre) ou le classifieur de la partie 1 (`classification.py`) ? Comparé sur la validation.
+5. Le système complet : trois candidats, la référence classique (fond local + classifieur classique), YOLO seul
+   (le type est la classe de sa boîte la plus sûre) et l'hybride (YOLO + classifieur de la partie 1). On retient
+   le moins cher sur la validation, au coût de bout en bout (localisation + mauvais type).
 6. Test mesuré une seule fois, avec les réglages figés : coût par tôle, et résultats type par type.
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ import cv2
 import numpy as np
 
 from commun import (CLASSE_RARE, CLASSES, COUTS_TOLES, GRAINE, RESULTATS, SAUVEGARDES, Chrono, decoupage_neu,
-                    ecrire_resultats, images_rares_gardees, intervalle_wilson, pourcent, tp)
+                    ecrire_resultats, images_rares_gardees, intervalle_wilson, jeux_neu, pourcent, tp)
 
 YOLO_EPOQUES, YOLO_TAILLE = 60, 256
 SEUIL_IOU = 0.3
@@ -252,11 +253,52 @@ def lancer(reentrainer: bool = False, test: bool = False, classifieur=None) -> d
         choix_base = min(essais, key=lambda e: e["cout_par_tole"])
     map_val = map_par_classe(poids, "complet", "val")
 
-    # Qui donne le type de la tôle ? Comparaison sur la validation.
+    # Qui donne le type de la tôle ? Deux sources possibles avec YOLO, mesurées sur la validation.
     types_det_val = np.array([type_par_detecteur(p, choix_yolo["seuil"]) for p in pred_val])
     acc_type_det = float(np.mean(types_det_val == y_val))
-    acc_type_clf = float(np.mean(classifieur(images_val) == y_val)) if classifieur else None
-    source_type = "classifieur" if classifieur and acc_type_clf >= acc_type_det else "détecteur"
+    types_clf_val = classifieur(images_val)
+    acc_type_clf = float(np.mean(types_clf_val == y_val))
+
+    # ---- Choix du système complet, au coût de bout en bout, sur la validation --------------------------------
+    # Un système complet localise les défauts ET donne le type de la tôle. Son coût par tôle est le coût de
+    # localisation (calculé plus haut) plus COUTS_TOLES["mauvais_type"] par tôle signalée avec un mauvais type.
+    # Une tôle sans aucune boîte n'est pas recomptée ici : elle coûte déjà « defaut_non_vu » dans la localisation.
+    with Chrono("systèmes complets : coût de bout en bout (validation)"):
+        # La référence complète, sans deep learning : ses boîtes avec les réglages retenus, et le type donné par
+        # le classifieur classique retenu en partie 1 (réentraîné ici sur les images d'entraînement).
+        from classification import entrainer_classifieur
+
+        choix_classique = json.loads((RESULTATS / "classification.json").read_text(encoding="utf-8"))["retenu_classique"]
+        types_classique_val = entrainer_classifieur(choix_classique, *jeux_neu()["train"]).predict(images_val)
+        pred_base_val = []
+        for chemin in images_val:
+            pred_base_val.append(baseline_fond_local(chemin, *choix_base["reglage"]))
+        # Les trois candidats, du plus simple au plus complexe : (nom, boîtes, seuil, bilan de localisation, types).
+        candidats = [("Référence classique (fond local + classifieur classique)", pred_base_val, 0.0, choix_base, types_classique_val),
+                     ("YOLO seul", pred_val, choix_yolo["seuil"], choix_yolo, types_det_val),
+                     ("Hybride (YOLO + classifieur de la partie 1)", pred_val, choix_yolo["seuil"], choix_yolo, types_clf_val)]
+        systemes = []
+        for nom, predictions, seuil, bilan, types in candidats:
+            n_mal_types = 0
+            for pred, type_annonce, type_vrai in zip(predictions, types, y_val):
+                signalee = (pred[1] >= seuil).any()          # au moins une boîte gardée sur cette tôle
+                if signalee and type_annonce != type_vrai:
+                    n_mal_types += 1
+            cout = bilan["cout_par_tole"] + COUTS_TOLES["mauvais_type"] * n_mal_types / len(y_val)
+            systemes.append({"nom": nom, "cout_localisation": bilan["cout_par_tole"], "mal_types": n_mal_types, "cout": cout})
+    # Le système retenu est le moins cher. À coût égal, min() garde le premier de la liste, donc le plus simple.
+    retenu = min(systemes, key=lambda s: s["cout"])
+    # La suite du pipeline (test, défauts rares, robustesse) localise avec YOLO : elle ne sait pas faire tourner
+    # la référence comme système retenu. Dans ce cas, mieux vaut s'arrêter que continuer avec un autre système.
+    if retenu is systemes[0]:
+        raise NotImplementedError("La référence classique coûte le moins : le pipeline n'est écrit que pour YOLO.")
+    source_type = "détecteur" if retenu is systemes[1] else "classifieur"
+    lignes_systemes = []
+    for s in systemes:
+        lignes_systemes.append({"système": s["nom"] + (" (retenu : coût minimal)" if s is retenu else ""),
+                                "coût de localisation par tôle": f"{s['cout_localisation']:.1f} €",
+                                "tôles signalées avec un mauvais type": f"{s['mal_types']}/{len(y_val)}",
+                                "coût de bout en bout par tôle": f"{s['cout']:.1f} €"})
 
     lignes_val = [
         {"méthode": f"Référence : écart au fond local (flou {choix_base['reglage'][0]}, seuil {choix_base['reglage'][1]} "
@@ -284,12 +326,12 @@ def lancer(reentrainer: bool = False, test: bool = False, classifieur=None) -> d
                                                  + [{"type": "moyenne", "AP@0,5": round(map_val["mAP50"], 3)}],
         "Validation : qui donne le type de la tôle ?": [
             {"source du type": "détecteur seul (classe de la boîte la plus sûre)", "type juste (val)": pourcent(acc_type_det)},
-            {"source du type": "classifieur de la partie 1", "type juste (val)": pourcent(acc_type_clf) if acc_type_clf is not None else "-"}]
-            + [{"source du type": f"retenu : {source_type}", "type juste (val)": ""}],
+            {"source du type": "classifieur de la partie 1", "type juste (val)": pourcent(acc_type_clf)}],
+        "Validation : coût de bout en bout des systèmes complets": lignes_systemes,
     }
     resultat = {"seuil_yolo": choix_yolo["seuil"], "reglage_baseline": choix_base["reglage"], "source_type": source_type,
-                "fichier_poids_yolo": poids.name,
-                "val": {"yolo": choix_yolo, "baseline": choix_base, "map": map_val,
+                "fichier_poids_yolo": poids.name, "systeme_retenu": retenu["nom"],
+                "val": {"yolo": choix_yolo, "baseline": choix_base, "map": map_val, "systemes": systemes,
                         "type_detecteur": acc_type_det, "type_classifieur": acc_type_clf}}
 
     # ---- Mesure UNIQUE sur le test --------------------------------------------------------------------------

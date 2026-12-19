@@ -17,9 +17,10 @@ Les deux lectures donnent les mêmes chiffres. `detection.md`, `defauts_rares.md
 à l'octet près. `classification.md` ne diffère que par les lignes du temps d'inférence. Entre les deux lectures,
 le code n'a changé que pour chronométrer l'inférence : aucun modèle, seuil ou coût n'a bougé.
 
-Depuis le 15/12, `classification.md`, `detection.md` et `robustesse.md` n'ont pas changé. On a régénéré
-`defauts_rares.md` le 19/12 sur la validation seule, pour y ajouter la référence de localisation : ses tableaux du
-test restent dans le commit `4fc7ff5`. Le code ne lit plus le test qu'avec l'option `--test` (commit `1dd556d`).
+Depuis le 15/12, `classification.md` et `robustesse.md` n'ont pas changé. On a régénéré `defauts_rares.md` et
+`detection.md` le 19/12 sur la validation seule, pour y ajouter la référence de localisation et le choix du
+système au coût : leurs tableaux du test restent dans le commit `4fc7ff5`. Le code ne lit plus le test qu'avec
+l'option `--test` (commit `1dd556d`).
 
 ## Ce qu'on ne sait pas
 
