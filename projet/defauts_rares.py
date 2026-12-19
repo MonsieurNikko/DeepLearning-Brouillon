@@ -37,7 +37,7 @@ K = CLASSES.index(CLASSE_RARE)
 FICHIER_AUGMENTEES = SAUVEGARDES / "neu_embeddings_augmentees.npz"
 REPRESENTATIONS = {           # nom -> description lisible
     "classique": "descripteurs de texture (référence sans deep learning)",
-    "effnet_bas": "EfficientNet-B0, activations basses (retenu en partie 1)",
+    "effnet_bas": "EfficientNet-B0, activations basses",
     "effnet": "EfficientNet-B0, dernière couche",
     "dino": "DINOv2 ViT-S/14 (foundation model, images seules)",
     "clip": "CLIP ViT-B/32 (foundation model, images et textes)",
@@ -134,6 +134,8 @@ def solutions_classifieur(choix_p1: dict, classe: str = CLASSE_RARE, representat
 
 
 def entrainer_et_predire(config: dict, jeu_train, chemins_eval, comb, classe: str = CLASSE_RARE) -> np.ndarray:
+    if config.get("famille") == "fine-tuning":
+        return clf.entrainer_classifieur(config, *jeu_train).predict(chemins_eval)
     rep = config["representation"]
     X, y = representer(rep, jeu_train[0], comb), jeu_train[1]
     if config["augmentation"]:
@@ -143,6 +145,8 @@ def entrainer_et_predire(config: dict, jeu_train, chemins_eval, comb, classe: st
 
 
 def nom_config(c: dict) -> str:
+    if c.get("famille") == "fine-tuning":
+        return c["nom"]
     morceaux = [REPRESENTATIONS[c["representation"]]]
     if c["equilibre"]:
         morceaux.append("classes rééquilibrées")
@@ -182,28 +186,29 @@ def recherche(partie: str, comb) -> list[dict]:
     return lignes
 
 
-def sensibilite(choix_p1: dict, base_classique: dict, base_deep: dict, comb) -> list[dict]:
+def sensibilite(choix_p1: dict, base_classique: dict, base_deep: dict, comb, cible_deep) -> list[dict]:
     """Et si un AUTRE type était le défaut rare ? Chaque type est réduit à son tour à 15 images d'entraînement.
     Pour la référence et pour le deep de la partie 1 : rappel de ce type sur le test avec 180 images, avec 15
     images sans solution, et avec 15 images et la solution choisie SUR LA VALIDATION pour ce type (même grille et
     même critère que pour la classe rare principale). Dit à l'usine quels défauts deviendraient difficiles s'ils
     étaient rares, et ce que les solutions récupèrent quand il y a quelque chose à récupérer."""
     te, yte = jeux_neu()["test"]
+    # La grille de solutions deep porte sur les représentations gelées.
+    representations = ("classique", base_deep["representation"]) if "representation" in base_deep else tuple(REPRESENTATIONS)
+    pred_cible = cible_deep.predict(te)
     cle = lambda e: (e["acc"], e["rappel_rare"], -e["augmentation"], -e["equilibre"])
     lignes = []
     for k, classe in enumerate(CLASSES):
         complet, rare = jeux_neu()["train"], jeux_neu(rare=True, classe_rare=classe)["train"]
-        essais = solutions_classifieur(choix_p1, classe, ("classique", base_deep["representation"]))
+        essais = solutions_classifieur(choix_p1, classe, representations)
         ligne = {"type rendu rare": classe}
         for nom, base in (("référence", base_classique), ("deep", base_deep)):
-            meilleure = max((e for e in essais if e["representation"] == base["representation"]), key=cle)
+            meilleure = max((e for e in essais if (e["representation"] == "classique") == (nom == "référence")), key=cle)
             for scenario, config, jeu in (("180 images", base, complet), ("15, sans solution", base, rare),
                                           ("15, avec solution", meilleure, rare)):
-                pred = entrainer_et_predire(config, jeu, te, comb, classe)
+                pred = pred_cible if nom == "deep" and scenario == "180 images" else entrainer_et_predire(config, jeu, te, comb, classe)
                 ligne[f"{nom} : {scenario}"] = f"{int((pred[yte == k] == k).sum())}/{int((yte == k).sum())}"
-            options = [o for o, actif in (("rééquilibrage", meilleure["equilibre"]),
-                                          ("augmentation", meilleure["augmentation"])) if actif]
-            ligne[f"{nom} : solution choisie (val)"] = (" + ".join(options) or "aucune") + f" (C = {meilleure['C']})"
+            ligne[f"{nom} : solution choisie (val)"] = nom_config(meilleure)
         lignes.append(ligne)
     return lignes
 
@@ -211,20 +216,26 @@ def sensibilite(choix_p1: dict, base_classique: dict, base_deep: dict, comb) -> 
 # ==================================================================================================
 # 4. Pipeline
 # ==================================================================================================
-def lancer(reentrainer: bool = False, test: bool = True) -> dict:
+def lancer(reentrainer: bool = False, test: bool = False) -> dict:
     print(f"\n=== Partie 2 : défauts rares ({CLASSE_RARE} réduit à {N_RARE} images d'entraînement) ===")
-    choix_p1 = json.loads((RESULTATS / "classification.json").read_text())
+    choix_p1 = json.loads((RESULTATS / "classification.json").read_text(encoding="utf-8"))
+    choix_det = json.loads((RESULTATS / "detection.json").read_text(encoding="utf-8"))
     comb = choix_p1["retenu_classique"]["combinaison"]
     jeux, rare = jeux_neu(), jeux_neu(rare=True)
-    (va, yva), (te, yte) = jeux["val"], jeux["test"]
+    va, yva = jeux["val"]
 
     # Les deux configurations retenues en partie 1, telles quelles (même C, sans aucune solution)
     base_classique = {"representation": "classique", "equilibre": False, "augmentation": False,
                       "C": choix_p1["retenu_classique"]["C"]}
     d = choix_p1["retenu_deep"]
-    if d["famille"] != "embeddings":
-        raise NotImplementedError("Le modèle retenu en partie 1 n'est pas « embeddings + régression logistique ».")
-    base_deep = {"representation": d["extracteur"], "equilibre": False, "augmentation": False, "C": d["C"]}
+    rare_finetune = None
+    if d["famille"] == "fine-tuning":
+        # On reprend les réglages retenus et on réduit seulement la classe rare dans l'entraînement.
+        base_deep = d
+        with Chrono("fine-tuning (entraînement du scénario rare)"):
+            rare_finetune = clf.entrainer_classifieur(d, *rare["train"])
+    else:
+        base_deep = {"representation": d["extracteur"], "equilibre": False, "augmentation": False, "C": d["C"]}
 
     # ---- Classifieur : solutions, sur la validation ----------------------------------------------------------
     with Chrono("classifieur : solutions (validation)"):
@@ -240,7 +251,10 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
                    ("Référence classique, meilleure solution", meilleure_classique),
                    ("Deep (partie 1), sans solution", base_deep),
                    ("Deep, meilleure solution", meilleure_deep)):
-        e = trouver(c)
+        if c is base_deep and rare_finetune is not None:
+            e = mesurer(rare_finetune.predict(va), yva)
+        else:
+            e = trouver(c)
         lignes_val.append({"système": nom, "configuration": nom_config(c), "accuracy (val)": pourcent(e["acc"]),
                            f"rappel {CLASSE_RARE} (val)": f"{e['n_ok_rare']}/{e['n_rare']}",
                            f"précision {CLASSE_RARE} (val)": pourcent(e["precision_rare"])})
@@ -266,9 +280,17 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
         images_val, verites_val = det.images_et_verites("complet", "val")
         rares_val = np.array([tp._classe_neu(p) == CLASSE_RARE for p in images_val])
         for variante in det.VARIANTES:
-            poids = det.entrainer_yolo(variante, reentrainer)
+            if variante == "complet":
+                poids = SAUVEGARDES / choix_det.get("fichier_poids_yolo", "neu_yolo_complet.pt")
+            else:
+                poids = det.entrainer_yolo(variante, reentrainer)
             pred = det.predire(poids, images_val)
-            choix = det.choisir_seuil(pred, verites_val)
+            if variante == "complet":
+                # La référence complète garde le seuil choisi par detection.py.
+                seuil = choix_det["seuil_yolo"]
+                choix = det.bilan_localisation(pred, verites_val, seuil) | {"seuil": seuil}
+            else:
+                choix = det.choisir_seuil(pred, verites_val)
             # Le type d'une tôle rare selon le détecteur SEUL (classe de sa boîte la plus sûre) : c'est là que la
             # rareté devrait coûter, car la localisation, elle, ne dépend pas du type.
             types = np.array([det.type_par_detecteur(x, choix["seuil"]) for x in pred])
@@ -285,7 +307,7 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
 
     sections = {
         "Scénario": f"- Classe rare : {CLASSE_RARE}, réduite à {N_RARE} images d'entraînement (sur 180) ; "
-                    f"validation ({int((yva == K).sum())} images) et test ({int((yte == K).sum())}) intacts.\n"
+                    f"validation : {int((yva == K).sum())} images.\n"
                     f"- Images rares gardées : {', '.join(images_rares_gardees())}",
         "Validation : classifieur, avant et après solutions (scénario rare)": lignes_val,
         "Validation : effet de chaque solution": lignes_effets,
@@ -294,17 +316,27 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
             + [{"détecteur": f"retenu pour le scénario rare : YOLO {variante_retenue}"}],
     }
     resultat = {"meilleure_classique": meilleure_classique, "meilleure_deep": meilleure_deep,
-                "detecteur_rare": variante_retenue, "essais": essais}
+                "detecteur_rare": variante_retenue, "essais": essais, "seuils_yolo": {}}
+    for variante, mesures in detecteurs.items():
+        resultat["seuils_yolo"][variante] = mesures["seuil"]
 
     # ---- Mesure UNIQUE sur le test --------------------------------------------------------------------------
     if test:
+        te, yte = jeux["test"]
+        cible_deep = clf.classifieur_retenu()
         lignes_test = []
         for nom, config, jeu in (("Deep, toutes les images (cible)", base_deep, jeux["train"]),
                                  ("Référence classique, 15 images rares, sans solution", base_classique, rare["train"]),
                                  ("Référence classique, 15 images rares, meilleure solution", meilleure_classique, rare["train"]),
                                  ("Deep, 15 images rares, sans solution", base_deep, rare["train"]),
                                  ("Deep, 15 images rares, meilleure solution", meilleure_deep, rare["train"])):
-            m = mesurer(entrainer_et_predire(config, jeu, te, comb), yte)
+            if jeu is jeux["train"]:
+                pred = cible_deep.predict(te)
+            elif config is base_deep and rare_finetune is not None:
+                pred = rare_finetune.predict(te)
+            else:
+                pred = entrainer_et_predire(config, jeu, te, comb)
+            m = mesurer(pred, yte)
             lignes_test.append({"système": nom, "accuracy (test)": pourcent(m["acc"]),
                                 f"rappel {CLASSE_RARE} (test)": f"{m['n_ok_rare']}/{m['n_rare']} "
                                 f"({pourcent(m['rappel_rare'], intervalle_wilson(m['n_ok_rare'], m['n_rare']))})",
@@ -334,11 +366,15 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
         sections["Test : localisation"] = lignes_det_test
         sections["Test : recherche de défauts similaires (précision à 5)"] = recherche("test", comb)
         sections["Test : sensibilité, si chacun des types était le défaut rare (rappel de ce type)"] = \
-            sensibilite(choix_p1, base_classique, base_deep, comb)
+            sensibilite(choix_p1, base_classique, base_deep, comb, cible_deep)
     ecrire_resultats("defauts_rares", sections, donnees=resultat)
     print(f"   Résultats : {RESULTATS / 'defauts_rares.md'}")
     return resultat
 
 
 if __name__ == "__main__":
-    lancer(test=False)
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test", action="store_true", help="mesurer aussi le test final")
+    lancer(test=parser.parse_args().test)

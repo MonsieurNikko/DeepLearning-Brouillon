@@ -21,6 +21,8 @@ from __future__ import annotations
 import json
 import shutil
 import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import cv2
 import numpy as np
@@ -37,7 +39,7 @@ VARIANTES = ("complet", "rare", "rare_sur")
 # ==================================================================================================
 # 1. Jeux de données YOLO et entraînement
 # ==================================================================================================
-def preparer_jeu_yolo(variante: str):
+def preparer_jeu_yolo(variante: str, test: bool = False):
     """Convertit NEU-DET au format YOLO selon le découpage commun.
 
     - "complet"  : tout l'entraînement ;
@@ -45,18 +47,40 @@ def preparer_jeu_yolo(variante: str):
     - "rare_sur" : comme "rare", mais les 15 images rares sont recopiées SURECHANTILLONNAGE fois, pour qu'elles
                    pèsent davantage dans l'entraînement (une des solutions testées dans `defauts_rares.py`).
     """
-    cible = tp.DONNEES / f"neu-yolo-projet-{variante}"
+    suffixe = "" if test else "-validation"
+    cible = tp.DONNEES / f"neu-yolo-projet-{variante}{suffixe}"
     config = cible / "config.yaml"
     if config.exists():
         return config
-    shutil.rmtree(cible, ignore_errors=True)          # repartir d'un dossier vide (évite tout mélange)
-    config = tp.voc_vers_yolo(tp.DONNEES / "NEU", cible, CLASSES, parties=decoupage_neu(rare=variante != "complet"))
-    if variante == "rare_sur":
-        for nom in images_rares_gardees():
-            image = next((cible / "images" / "train").glob(f"{nom}.*"))
-            for k in range(1, SURECHANTILLONNAGE):
-                shutil.copy(image, image.with_name(f"{nom}_copie{k}{image.suffix}"))
-                shutil.copy(cible / "labels" / "train" / f"{nom}.txt", cible / "labels" / "train" / f"{nom}_copie{k}.txt")
+    parties = decoupage_neu(rare=variante != "complet")
+    source = tp.DONNEES / "NEU"
+    # Le convertisseur du TD 2 ouvre tous les XML qu'il reçoit. On filtre les fichiers avant l'appel.
+    with TemporaryDirectory(dir=tp.DONNEES) as dossier:
+        entree = Path(dossier) / "source"
+        entree.mkdir()
+        sortie = entree.with_name("yolo")
+        for p in source.rglob("*"):
+            partie = parties.get(p.stem)
+            if partie is None or (partie == "test" and not test):
+                continue
+            if p.suffix.lower() not in {".xml", ".jpg", ".jpeg", ".png", ".bmp"}:
+                continue
+            # Les sous-dossiers conservent les éventuels doublons comme dans l'archive.
+            destination = entree / p.relative_to(source)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, destination)
+        tp.voc_vers_yolo(entree, sortie, CLASSES, parties=parties)
+        if variante == "rare_sur":
+            for nom in images_rares_gardees():
+                image = next((sortie / "images" / "train").glob(f"{nom}.*"))
+                label = sortie / "labels" / "train" / f"{nom}.txt"
+                for k in range(1, SURECHANTILLONNAGE):
+                    shutil.copy(image, image.with_name(f"{nom}_copie{k}{image.suffix}"))
+                    shutil.copy(label, label.with_name(f"{nom}_copie{k}.txt"))
+        tp._ecrire_config_yolo(sortie / "config.yaml", cible, CLASSES)
+        # Un dossier cible incomplet (lancement interrompu) bloquerait le renommage : on le supprime d'abord.
+        shutil.rmtree(cible, ignore_errors=True)
+        sortie.rename(cible)
     return config
 
 
@@ -176,7 +200,7 @@ GRILLE_BASELINE = [(s, k, f, a) for s in (5, 10, 25) for k in (1.0, 1.5, 2.0, 2.
 # 4. Pipeline
 # ==================================================================================================
 def images_et_verites(variante: str, partie: str):
-    dossier = preparer_jeu_yolo(variante).parent
+    dossier = preparer_jeu_yolo(variante, test=partie == "test").parent
     images = tp.lister_images(dossier, partie)
     return images, [tp.lire_annotations(p) for p in images]
 
@@ -196,19 +220,24 @@ def type_par_detecteur(pred, seuil: float):
 def map_par_classe(chemin_poids, variante: str, partie: str) -> dict:
     """mAP@0,5 par classe (métrique standard de la détection, qui tient compte du type)."""
     modele = tp.charger_yolo(str(chemin_poids))
-    r = modele.val(data=str(preparer_jeu_yolo(variante)), split=partie, imgsz=YOLO_TAILLE, workers=0, plots=False,
-                   verbose=False, device="cpu")
+    config = preparer_jeu_yolo(variante, test=partie == "test")
+    r = modele.val(data=str(config), split=partie, imgsz=YOLO_TAILLE, workers=0, plots=False,
+                   verbose=False, device="cpu", project=str(tp.SORTIES / "yolo_projet"),
+                   name=f"{partie}_{variante}", exist_ok=True)
     return {"mAP50": float(r.box.map50), "par_classe": {CLASSES[int(i)]: float(v) for i, v in zip(r.box.ap_class_index, r.box.ap50)}}
 
 
-def lancer(reentrainer: bool = False, test: bool = True, classifieur=None) -> dict:
+def lancer(reentrainer: bool = False, test: bool = False, classifieur=None) -> dict:
     """classifieur : fonction chemins -> types prédits (le classifieur retenu par classification.py)."""
     print("\n=== Partie 1 (localisation) : détection des défauts (NEU-DET) ===")
+    if classifieur is None:
+        from classification import classifieur_retenu
+
+        # Le choix du classifieur vient du résultat de la première étape.
+        classifieur = classifieur_retenu()
     poids = entrainer_yolo("complet", reentrainer)
     images_val, verites_val = images_et_verites("complet", "val")
-    images_test, verites_test = images_et_verites("complet", "test")
     y_val = np.array([CLASSES.index(tp._classe_neu(p)) for p in images_val])
-    y_test = np.array([CLASSES.index(tp._classe_neu(p)) for p in images_test])
 
     # ---- Réglages sur la validation --------------------------------------------------------------------------
     with Chrono("YOLO : prédictions et seuil (validation)"):
@@ -259,11 +288,14 @@ def lancer(reentrainer: bool = False, test: bool = True, classifieur=None) -> di
             + [{"source du type": f"retenu : {source_type}", "type juste (val)": ""}],
     }
     resultat = {"seuil_yolo": choix_yolo["seuil"], "reglage_baseline": choix_base["reglage"], "source_type": source_type,
+                "fichier_poids_yolo": poids.name,
                 "val": {"yolo": choix_yolo, "baseline": choix_base, "map": map_val,
                         "type_detecteur": acc_type_det, "type_classifieur": acc_type_clf}}
 
     # ---- Mesure UNIQUE sur le test --------------------------------------------------------------------------
     if test:
+        images_test, verites_test = images_et_verites("complet", "test")
+        y_test = np.array([CLASSES.index(tp._classe_neu(p)) for p in images_test])
         pred_test = predire(poids, images_test)
         b_yolo = bilan_localisation(pred_test, verites_test, choix_yolo["seuil"])
         pred_base = [baseline_fond_local(p, *choix_base["reglage"]) for p in images_test]
@@ -339,11 +371,13 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--entrainer", nargs="*", default=None, help="variantes à entraîner seulement")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--entrainer", nargs="*", default=None, help="variantes à entraîner seulement")
+    mode.add_argument("--test", action="store_true", help="mesurer aussi le test final")
     args = parser.parse_args()
     if args.entrainer is not None:
         for v in args.entrainer or VARIANTES:
             with Chrono(f"entraînement YOLO {v}"):
                 entrainer_yolo(v)
     else:
-        lancer(test=False)
+        lancer(test=args.test)

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import time
+from functools import lru_cache
 
 import numpy as np
 import torch
@@ -33,7 +34,9 @@ from commun import (CLASSES, GRAINE, RESULTATS, SAUVEGARDES, Chrono, ecrire_resu
 TAILLE = 224
 MOYENNE, ECART = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 FICHIER_EMBEDDINGS = SAUVEGARDES / "neu_embeddings.npz"
+POIDS_FINE_TUNING = "neu_classifieur_finetune.pt"
 _cache_embeddings: dict = {}
+_embeddings_calcules: dict = {}
 
 
 # ==================================================================================================
@@ -66,25 +69,36 @@ _cache_classique: dict = {}
 
 
 def _charger_classiques() -> dict:
-    """Descripteurs classiques des 1 800 images, calculés une fois (environ 30 s) puis relus depuis le disque."""
+    """Relit les descripteurs sauvegardés, s'ils existent."""
     if not _cache_classique:
-        if not FICHIER_CLASSIQUES.exists():
-            tous, _ = tp._neu_images()
-            with Chrono(f"descripteurs classiques des {len(tous)} images"):
-                comps = [composantes_classiques(p) for p in tous]
-            np.savez_compressed(FICHIER_CLASSIQUES, noms=np.array([p.stem for p in tous]),
-                                **{k: np.stack([c[k] for c in comps]).astype(np.float32) for k in comps[0]})
-        donnees = np.load(FICHIER_CLASSIQUES)
-        _cache_classique.update({k: donnees[k] for k in donnees.files})
-        _cache_classique["index"] = {n: i for i, n in enumerate(_cache_classique["noms"])}
+        if FICHIER_CLASSIQUES.exists():
+            with np.load(FICHIER_CLASSIQUES) as donnees:
+                for k in donnees.files:
+                    _cache_classique[k] = donnees[k]
+        _cache_classique["index"] = {}
+        for i, n in enumerate(_cache_classique.get("noms", ())):
+            _cache_classique["index"][n] = i
     return _cache_classique
+
+
+@lru_cache(maxsize=None)
+def _calculer_classiques(chemin):
+    with Image.open(chemin) as image:
+        return composantes_classiques(image)
 
 
 def descripteurs_classiques(chemins, combinaison) -> np.ndarray:
     """Matrice (n, d) des descripteurs classiques choisis, pour des images de NEU (par leur nom)."""
     cache = _charger_classiques()
-    idx = [cache["index"][p.stem] for p in chemins]
-    return np.concatenate([cache[k][idx] for k in combinaison], axis=1)
+    lignes = []
+    for p in chemins:
+        # Si le cache est absent, seule l'image demandée est ouverte.
+        i = cache["index"].get(p.stem)
+        morceaux = []
+        for k in combinaison:
+            morceaux.append(cache[k][i] if i is not None else _calculer_classiques(p)[k])
+        lignes.append(np.concatenate(morceaux, dtype=np.float32))
+    return np.stack(lignes)
 
 
 def svm(C: float, equilibre: bool = False):
@@ -160,28 +174,41 @@ def calculer_embeddings(nom: str, images, taille_lot: int = 64) -> np.ndarray:
 
 
 def embeddings(nom: str, chemins) -> np.ndarray:
-    """Embeddings des images données, lus dans le cache projet/sauvegardes/neu_embeddings.npz (calculés pour
-    toutes les images NEU au premier appel : quelques minutes, une seule fois)."""
+    """Relit la sauvegarde et calcule les embeddings manquants pour les seules images demandées."""
     cache = _cache_embeddings
     if not cache and FICHIER_EMBEDDINGS.exists():
-        donnees = np.load(FICHIER_EMBEDDINGS, allow_pickle=False)
-        cache.update({k: donnees[k] for k in donnees.files})      # lu une seule fois, puis gardé en mémoire
-    if nom not in cache:
-        tous, _ = tp._neu_images()
-        with Chrono(f"embeddings {nom} des {len(tous)} images"):
-            cache[nom] = calculer_embeddings(nom, [Image.open(p) for p in tous]).astype(np.float32)
-        cache["noms"] = np.array([p.stem for p in tous])
-        np.savez_compressed(FICHIER_EMBEDDINGS, **{k: v for k, v in cache.items() if k != "index"})
+        with np.load(FICHIER_EMBEDDINGS, allow_pickle=False) as donnees:
+            for k in donnees.files:
+                cache[k] = donnees[k]
     if "index" not in cache:
-        cache["index"] = {n: i for i, n in enumerate(cache["noms"])}
-    return cache[nom][[cache["index"][p.stem] for p in chemins]]
+        cache["index"] = {}
+        for i, n in enumerate(cache.get("noms", ())):
+            cache["index"][n] = i
+    index = cache["index"] if nom in cache else {}
+    calcules = _embeddings_calcules.setdefault(nom, {})
+    manquants, images = [], []
+    for p in chemins:
+        if p.stem not in index and p not in calcules:
+            manquants.append(p)
+            with Image.open(p) as image:
+                images.append(image.convert("RGB"))
+    if images:
+        calcules.update(zip(manquants, calculer_embeddings(nom, images)))
+    lignes = []
+    for p in chemins:
+        lignes.append(cache[nom][index[p.stem]] if p.stem in index else calcules[p])
+    return np.stack(lignes)
 
 
 # ==================================================================================================
 # 3. Fine-tuning d'EfficientNet-B0 (fonctions du TD 1, recopiées)
 # ==================================================================================================
-def construire_efficientnet(n_classes: int = len(CLASSES)):
-    m = tp.charger_modele("efficientnet_b0")
+def construire_efficientnet(n_classes: int = len(CLASSES), preentraine: bool = True):
+    from torchvision.models import EfficientNet_B0_Weights, efficientnet_b0
+
+    # La sauvegarde contient déjà tous les poids du réseau.
+    poids = EfficientNet_B0_Weights.IMAGENET1K_V1 if preentraine and not tp.MODE_TEST else None
+    m = efficientnet_b0(weights=poids)
     m.classifier = nn.Sequential(nn.Dropout(0.2), nn.Linear(1280, n_classes))
     return m
 
@@ -304,13 +331,13 @@ def entrainer_classifieur(description: dict, chemins, y, equilibre: bool = False
 
 def classifieur_retenu(reentrainer: bool = False) -> Classifieur:
     """Le classifieur de deep learning retenu sur la validation (lit resultats/classification.json)."""
-    choix = json.loads((RESULTATS / "classification.json").read_text())["retenu_deep"]
-    jeux = jeux_neu()
-    if choix["famille"] == "fine-tuning":
-        modele = construire_efficientnet()
-        modele.load_state_dict(torch.load(SAUVEGARDES / "neu_classifieur_finetune.pt", map_location="cpu"))
+    choix = json.loads((RESULTATS / "classification.json").read_text(encoding="utf-8"))["retenu_deep"]
+    if choix["famille"] == "fine-tuning" and not reentrainer:
+        modele = construire_efficientnet(preentraine=False)
+        poids = choix.get("fichier_poids", POIDS_FINE_TUNING)
+        modele.load_state_dict(torch.load(SAUVEGARDES / poids, map_location="cpu", weights_only=True))
         return Classifieur(choix, modele.to(tp.appareil()).eval())
-    return entrainer_classifieur(choix, *jeux["train"])
+    return entrainer_classifieur(choix, *jeux_neu()["train"])
 
 
 # ==================================================================================================
@@ -321,11 +348,11 @@ def accuracy(clf_ou_pred, chemins, y) -> float:
     return float(np.mean(pred == y))
 
 
-def lancer(reentrainer: bool = False, test: bool = True) -> dict:
+def lancer(reentrainer: bool = False, test: bool = False) -> dict:
     print("\n=== Partie 1 (type de défaut) : classification (NEU-DET) ===")
     jeux = jeux_neu()
-    (tr, ytr), (va, yva), (te, yte) = jeux["train"], jeux["val"], jeux["test"]
-    print(f"   {len(tr)} images d'entraînement, {len(va)} de validation, {len(te)} de test")
+    (tr, ytr), (va, yva) = jeux["train"], jeux["val"]
+    print(f"   {len(tr)} images d'entraînement, {len(va)} de validation")
     essais = []
 
     # ---- Référence classique : combinaison de descripteurs et C, sur la validation ---------------------------
@@ -349,8 +376,8 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
 
     # ---- Fine-tuning : 0, 1 ou 2 étages dégelés (résultats et meilleur modèle sauvegardés) -------------------
     fichier_ft = SAUVEGARDES / "neu_finetune_validation.json"
-    if fichier_ft.exists() and not reentrainer:
-        essais_ft = json.loads(fichier_ft.read_text())
+    if fichier_ft.exists() and (SAUVEGARDES / POIDS_FINE_TUNING).exists() and not reentrainer:
+        essais_ft = json.loads(fichier_ft.read_text(encoding="utf-8"))
     else:
         essais_ft, meilleur = [], None
         for n in (0, 1, 2):
@@ -361,12 +388,12 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
                               "nom": f"EfficientNet-B0 fine-tuné, {n} étage(s) dégelé(s), 8 époques"})
             if meilleur is None or acc > meilleur[0]:
                 meilleur = (acc, modele)
-                torch.save({k: v.cpu() for k, v in modele.state_dict().items()}, SAUVEGARDES / "neu_classifieur_finetune.pt")
+                torch.save(modele.state_dict(), SAUVEGARDES / POIDS_FINE_TUNING)
         # on ne garde que le meilleur réseau : c'est lui qui serait retenu parmi les fine-tunings
         meilleur_n = max(essais_ft, key=lambda e: e["acc_val"])["etages"]
         for e in essais_ft:
             e["sauvegarde"] = e["etages"] == meilleur_n
-        fichier_ft.write_text(json.dumps(essais_ft, indent=2, ensure_ascii=False))
+        fichier_ft.write_text(json.dumps(essais_ft, indent=2, ensure_ascii=False), encoding="utf-8")
     essais += [e for e in essais_ft if e.get("sauvegarde")] + [
         {**e, "nom": e["nom"] + " (non sauvegardé)"} for e in essais_ft if not e.get("sauvegarde")]
 
@@ -376,6 +403,8 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
     retenu_classique = max((e for e in essais if e["famille"] == "classique"), key=lambda e: (e["acc_val"], -e["C"]))
     retenu_deep = max((e for e in essais if e["famille"] != "classique" and (e["famille"] != "fine-tuning" or e.get("sauvegarde"))),
                       key=lambda e: (e["acc_val"], -cout[e["famille"]], -e.get("C", 0)))
+    if retenu_deep["famille"] == "fine-tuning":
+        retenu_deep["fichier_poids"] = POIDS_FINE_TUNING
     lignes_val = [{"méthode": e["nom"], "accuracy (val)": pourcent(e["acc_val"])}
                   for e in sorted(essais, key=lambda e: -e["acc_val"])]
 
@@ -404,10 +433,12 @@ def lancer(reentrainer: bool = False, test: bool = True) -> dict:
     }
     resultat = {"retenu_classique": retenu_classique, "retenu_deep": retenu_deep, "essais": essais,
                 "courbe": [{k: v for k, v in c.items()} for c in courbe]}
-    (RESULTATS / "classification.json").write_text(json.dumps(resultat, indent=2, ensure_ascii=False, default=float))
+    (RESULTATS / "classification.json").write_text(
+        json.dumps(resultat, indent=2, ensure_ascii=False, default=float), encoding="utf-8")
 
     # ---- Mesure UNIQUE sur le test ---------------------------------------------------------------------------
     if test:
+        te, yte = jeux["test"]
         clf_c = entrainer_classifieur(retenu_classique, tr, ytr)
         clf_d = classifieur_retenu()
         pred_c, pred_d = clf_c.predict(te), clf_d.predict(te)
@@ -551,4 +582,8 @@ def _figure_gradcam(clf, chemins, y, pred, n=8):
 
 
 if __name__ == "__main__":
-    lancer(test=False)
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test", action="store_true", help="mesurer aussi le test final")
+    lancer(test=parser.parse_args().test)
