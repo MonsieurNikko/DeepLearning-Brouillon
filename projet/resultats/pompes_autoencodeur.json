@@ -1,0 +1,277 @@
+{
+  "comparaison": [
+    {
+      "Taille du code": 4,
+      "Époques": 30,
+      "Perte finale (train)": 0.281,
+      "Seuil": 741.320803833008,
+      "Anomalies à temps": 3,
+      "Anomalies tardives": 2,
+      "Anomalies manquées": 12,
+      "Fausses alertes": 0,
+      "Fausses alertes/h": 0.0,
+      "Coût mensuel (€)": 16647.06
+    },
+    {
+      "Taille du code": 4,
+      "Époques": 60,
+      "Perte finale (train)": 0.2621,
+      "Seuil": 456.99053344726644,
+      "Anomalies à temps": 2,
+      "Anomalies tardives": 1,
+      "Anomalies manquées": 14,
+      "Fausses alertes": 0,
+      "Fausses alertes/h": 0.0,
+      "Coût mensuel (€)": 17764.71
+    },
+    {
+      "Taille du code": 8,
+      "Époques": 30,
+      "Perte finale (train)": 0.1777,
+      "Seuil": 807.3779846191406,
+      "Anomalies à temps": 5,
+      "Anomalies tardives": 2,
+      "Anomalies manquées": 10,
+      "Fausses alertes": 0,
+      "Fausses alertes/h": 0.0,
+      "Coût mensuel (€)": 14411.76
+    },
+    {
+      "Taille du code": 8,
+      "Époques": 60,
+      "Perte finale (train)": 0.1531,
+      "Seuil": 945.7325317382813,
+      "Anomalies à temps": 5,
+      "Anomalies tardives": 2,
+      "Anomalies manquées": 10,
+      "Fausses alertes": 0,
+      "Fausses alertes/h": 0.0,
+      "Coût mensuel (€)": 14411.76
+    },
+    {
+      "Taille du code": 16,
+      "Époques": 30,
+      "Perte finale (train)": 0.1333,
+      "Seuil": 461.2447723388675,
+      "Anomalies à temps": 2,
+      "Anomalies tardives": 2,
+      "Anomalies manquées": 13,
+      "Fausses alertes": 0,
+      "Fausses alertes/h": 0.0,
+      "Coût mensuel (€)": 17764.71
+    },
+    {
+      "Taille du code": 16,
+      "Époques": 60,
+      "Perte finale (train)": 0.059,
+      "Seuil": 615.2691711425782,
+      "Anomalies à temps": 2,
+      "Anomalies tardives": 2,
+      "Anomalies manquées": 13,
+      "Fausses alertes": 0,
+      "Fausses alertes/h": 0.0,
+      "Coût mensuel (€)": 17764.71
+    }
+  ],
+  "retenu": {
+    "code": 8,
+    "epoques": 30,
+    "bilan": {
+      "anomalies": 17,
+      "a_temps": 5,
+      "tardives": 2,
+      "manquees": 10,
+      "fausses_alertes": 0,
+      "heures_normales": 3.3791666666666664,
+      "seuil": 807.3779846191406,
+      "fausses_alertes_par_heure": 0.0,
+      "cout_mensuel": 14411.764705882353,
+      "details": [
+        {
+          "experience": "valve1/0",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20722222222222222,
+          "delais": []
+        },
+        {
+          "experience": "valve1/1",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20694444444444443,
+          "delais": []
+        },
+        {
+          "experience": "valve1/2",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20472222222222222,
+          "delais": []
+        },
+        {
+          "experience": "valve1/3",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20722222222222222,
+          "delais": []
+        },
+        {
+          "experience": "valve1/4",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20722222222222222,
+          "delais": []
+        },
+        {
+          "experience": "valve1/5",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 1,
+          "manquees": 0,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20722222222222222,
+          "delais": [
+            160.0
+          ]
+        },
+        {
+          "experience": "valve1/6",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20666666666666667,
+          "delais": []
+        },
+        {
+          "experience": "valve1/7",
+          "anomalies": 1,
+          "a_temps": 1,
+          "tardives": 0,
+          "manquees": 0,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20722222222222222,
+          "delais": [
+            84.0
+          ]
+        },
+        {
+          "experience": "valve2/0",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 1,
+          "manquees": 0,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20694444444444443,
+          "delais": [
+            304.0
+          ]
+        },
+        {
+          "experience": "valve2/1",
+          "anomalies": 1,
+          "a_temps": 1,
+          "tardives": 0,
+          "manquees": 0,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20694444444444443,
+          "delais": [
+            55.0
+          ]
+        },
+        {
+          "experience": "other/1",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.1527777777777778,
+          "delais": []
+        },
+        {
+          "experience": "other/2",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.10583333333333333,
+          "delais": []
+        },
+        {
+          "experience": "other/3",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20694444444444443,
+          "delais": []
+        },
+        {
+          "experience": "other/4",
+          "anomalies": 1,
+          "a_temps": 0,
+          "tardives": 0,
+          "manquees": 1,
+          "fausses_alertes": 0,
+          "heures_normales": 0.22416666666666665,
+          "delais": []
+        },
+        {
+          "experience": "other/5",
+          "anomalies": 1,
+          "a_temps": 1,
+          "tardives": 0,
+          "manquees": 0,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20694444444444443,
+          "delais": [
+            16.0
+          ]
+        },
+        {
+          "experience": "other/6",
+          "anomalies": 1,
+          "a_temps": 1,
+          "tardives": 0,
+          "manquees": 0,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20722222222222222,
+          "delais": [
+            74.0
+          ]
+        },
+        {
+          "experience": "other/7",
+          "anomalies": 1,
+          "a_temps": 1,
+          "tardives": 0,
+          "manquees": 0,
+          "fausses_alertes": 0,
+          "heures_normales": 0.20694444444444443,
+          "delais": [
+            103.0
+          ]
+        }
+      ]
+    }
+  }
+}
