@@ -303,6 +303,25 @@ def lancer(reentrainer: bool = False, test: bool = False) -> dict:
                        f"type juste par le détecteur seul, tôles {CLASSE_RARE} (val)": pourcent(x["type_rare_val"]),
                        "rappel tous types (val)": pourcent(x["val"]["rappel"]),
                        "coût par tôle (val)": f"{x['val']['cout_par_tole']:.0f} €"} for v, x in detecteurs.items()]
+
+    # ---- Référence sans deep learning (écart au fond local), sur la validation ----------------------------
+    # La référence n'apprend rien : n'avoir que 15 craquelures à l'entraînement ne change rien pour elle. On
+    # reprend donc ses réglages choisis en partie 1 (detection.py) et on la mesure sur les mêmes images de
+    # validation que les YOLO. L'étoile passe les quatre réglages (flou, seuil, fermeture, aire) à la fonction.
+    pred_ref = []
+    for chemin in images_val:
+        pred_ref.append(det.baseline_fond_local(chemin, *choix_det["reglage_baseline"]))
+    # Même appariement IoU et mêmes coûts que pour YOLO. Seuil 0.0 : la référence ne donne pas de confiance,
+    # donc on garde toutes ses boîtes (comme dans detection.py).
+    bilan_ref = det.bilan_localisation(pred_ref, verites_val, 0.0)
+    # La référence ne donne ni confiance ni type : trois colonnes n'ont pas de valeur pour elle.
+    lignes_det_val.insert(0, {"détecteur": "Référence : écart au fond local", "seuil (val)": "sans objet",
+                              f"rappel de localisation {CLASSE_RARE} (val)": pourcent(bilan_ref["rappel_par_classe"][K]),
+                              f"AP@0,5 {CLASSE_RARE} (val, type compris)": "sans objet",
+                              f"type juste par le détecteur seul, tôles {CLASSE_RARE} (val)": "sans objet",
+                              "rappel tous types (val)": pourcent(bilan_ref["rappel"]),
+                              "coût par tôle (val)": f"{bilan_ref['cout_par_tole']:.0f} €"})
+
     variante_retenue = min(("rare", "rare_sur"), key=lambda v: (detecteurs[v]["val"]["cout_par_tole"], v != "rare"))
 
     sections = {
