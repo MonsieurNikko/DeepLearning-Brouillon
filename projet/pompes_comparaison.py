@@ -124,25 +124,17 @@ def main():
 
         methodes[methode] = resultat["scores"]
 
-    # L'autoencodeur est ajouté uniquement si ses scores existent.
+    # La comparaison finale nécessite les scores du modèle retenu.
     chemin_ae = RESULTATS / "pompes_autoencodeur.json"
 
-    if chemin_ae.exists():
-
-        autoencodeur = lire_json(
-            "pompes_autoencodeur.json"
+    if not chemin_ae.exists():
+        raise FileNotFoundError(
+            "Scores de l'autoencodeur absents. Lancer "
+            "projet/pompes_autoencodeur.py --recharger."
         )
 
-        methodes["Autoencodeur"] = autoencodeur["scores"]
-
-        statut = "Comparaison complète."
-
-    else:
-
-        statut = (
-            "Comparaison provisoire : "
-            "autoencodeur en attente."
-        )
+    autoencodeur = lire_json("pompes_autoencodeur.json")
+    methodes["Autoencodeur"] = autoencodeur["scores"]
 
     comparaison = []
     details = []
@@ -171,32 +163,35 @@ def main():
         )
 
     # La référence classique a déjà été choisie au ticket #4.
-    economie = None
+    cout_ref = bilans[reference]["cout_mensuel"]
+    cout_ae = bilans["Autoencodeur"]["cout_mensuel"]
+    economie = cout_ref - cout_ae
 
-    if "Autoencodeur" in bilans:
+    # En cas d'égalité, on conserve la méthode classique, plus simple.
+    methode_retenue = reference
+    if cout_ae < cout_ref:
+        methode_retenue = "Autoencodeur"
 
-        cout_ref = bilans[reference]["cout_mensuel"]
-        cout_ae = bilans["Autoencodeur"]["cout_mensuel"]
-
-        economie = cout_ref - cout_ae
-
-        statut += (
-            f" Économie de l'autoencodeur par rapport "
-            f"à la référence : {economie:.2f} €/mois."
-        )
+    statut = (
+        "Comparaison complète sur la validation. "
+        f"Économie de l'autoencodeur par rapport à la référence : "
+        f"{economie:.2f} €/mois."
+    )
 
     chemin = ecrire_resultats(
         "pompes_comparaison",
         {
             "Statut": statut,
             "Référence classique": reference,
+            "Méthode retenue sur la validation": methode_retenue,
             "Comparaison sur la validation": comparaison,
             "Bilan par expérience": details,
         },
         {
             "statut": statut,
             "reference": reference,
-            "comparaison_complete": "Autoencodeur" in bilans,
+            "comparaison_complete": True,
+            "methode_retenue": methode_retenue,
             "economie_autoencodeur": economie,
             "bilans": bilans,
             "details": details,
