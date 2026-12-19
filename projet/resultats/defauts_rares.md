@@ -49,11 +49,11 @@
 
 ## Validation : détecteurs
 
-| détecteur | seuil (val) | rappel de localisation crazing (val) | AP@0,5 crazing (val, type compris) | type juste par le détecteur seul, tôles crazing (val) | rappel tous types (val) | coût par tôle (val) |
-|---|---|---|---|---|---|---|
-| Référence : écart au fond local | sans objet | 47.7 % | sans objet | sans objet | 42.0 % | 290 € |
-| YOLO complet | 0.10 | 77.3 % | 0.343 | 100.0 % | 88.3 % | 91 € |
-| YOLO rare | 0.10 | 90.9 % | 0.257 | 100.0 % | 93.1 % | 97 € |
-| YOLO rare_sur | 0.12 | 72.7 % | 0.347 | 100.0 % | 89.1 % | 88 € |
-| retenu pour le scénario rare : YOLO rare_sur |  |  |  |  |  |  |
+| détecteur | seuil (val) | rappel de localisation crazing (val) | AP@0,5 crazing (val, type compris) | type juste par le détecteur seul, tôles crazing (val) | rappel tous types (val) | défauts manqués (val) | fausses alertes (val) | coût par tôle (val) |
+|---|---|---|---|---|---|---|---|---|
+| Référence : écart au fond local | sans objet | 47.7 % | sans objet | sans objet | 42.0 % | 159 | 152 | 290 € |
+| YOLO complet | 0.10 | 77.3 % | 0.343 | 100.0 % | 88.3 % | 32 | 224 | 91 € |
+| YOLO rare | 0.10 | 90.9 % | 0.257 | 100.0 % | 93.1 % | 19 | 391 | 97 € |
+| YOLO rare_sur | 0.12 | 72.7 % | 0.347 | 100.0 % | 89.1 % | 30 | 228 | 88 € |
+| retenu pour le scénario rare : YOLO rare_sur |  |  |  |  |  |  |  |  |
 

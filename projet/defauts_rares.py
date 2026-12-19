@@ -302,6 +302,9 @@ def lancer(reentrainer: bool = False, test: bool = False) -> dict:
                        f"AP@0,5 {CLASSE_RARE} (val, type compris)": round(x["ap_rare_val"], 3),
                        f"type juste par le détecteur seul, tôles {CLASSE_RARE} (val)": pourcent(x["type_rare_val"]),
                        "rappel tous types (val)": pourcent(x["val"]["rappel"]),
+                       # Les deux erreurs qui font le coût : elles expliquent pourquoi deux détecteurs au rappel
+                       # proche ne coûtent pas pareil.
+                       "défauts manqués (val)": x["val"]["fn"], "fausses alertes (val)": x["val"]["fp"],
                        "coût par tôle (val)": f"{x['val']['cout_par_tole']:.0f} €"} for v, x in detecteurs.items()]
 
     # ---- Référence sans deep learning (écart au fond local), sur la validation ----------------------------
@@ -320,6 +323,7 @@ def lancer(reentrainer: bool = False, test: bool = False) -> dict:
                               f"AP@0,5 {CLASSE_RARE} (val, type compris)": "sans objet",
                               f"type juste par le détecteur seul, tôles {CLASSE_RARE} (val)": "sans objet",
                               "rappel tous types (val)": pourcent(bilan_ref["rappel"]),
+                              "défauts manqués (val)": bilan_ref["fn"], "fausses alertes (val)": bilan_ref["fp"],
                               "coût par tôle (val)": f"{bilan_ref['cout_par_tole']:.0f} €"})
 
     variante_retenue = min(("rare", "rare_sur"), key=lambda v: (detecteurs[v]["val"]["cout_par_tole"], v != "rare"))
