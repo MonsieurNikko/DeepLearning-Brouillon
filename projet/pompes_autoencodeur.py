@@ -114,8 +114,10 @@ def scores_en_listes(scores, validation):
     return scores_json
 
 
-def main():
-    recharger = "--recharger" in sys.argv
+def main(recharger=None):
+    # Appelé par pipeline.py avec recharger=True/False ; lancé seul, on lit l'option --recharger
+    if recharger is None:
+        recharger = "--recharger" in sys.argv
 
     skab = tp.charger_skab()
 
